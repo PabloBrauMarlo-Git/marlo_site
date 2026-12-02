@@ -18,7 +18,7 @@
       min-height: 120vh;
     }
 
-    /* ヘッダー（左端に正しい比率の国旗を置き、赤背景と横棒だけを右端まで伸ばす） */
+    /* ヘッダー */
     header {
       position: relative;
       overflow: hidden;
@@ -165,15 +165,15 @@
     <svg class="header-flag-bg" viewBox="0 0 3000 300" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
       <!-- 右端まで伸びる赤地 -->
       <rect x="120" y="0" width="2880" height="300" fill="#b21f2d"/>
-      <!-- 紺色の縁取り十字（横棒は右端まで伸び、縦棒は通常の太さ） -->
-      <rect x="120" y="132" width="2880" height="72" fill="#00338d"/>
+      <!-- 紺色の縁取り十字（横棒の上端 y="120" を鉄十字の下端 120 にピッタリ合わせた！） -->
+      <rect x="120" y="120" width="2880" height="72" fill="#00338d"/>
       <rect x="240" y="0" width="72" height="300" fill="#00338d"/>
-      <!-- 白色の十字（横棒は右端まで伸び、縦棒は通常の太さ） -->
-      <rect x="120" y="147" width="2880" height="42" fill="#ffffff"/>
+      <!-- 白色の十字（紺色の内側 y="135" に配置） -->
+      <rect x="120" y="135" width="2880" height="42" fill="#ffffff"/>
       <rect x="255" y="0" width="42" height="300" fill="#ffffff"/>
       <!-- 左端の紺色縦帯（幅120） -->
       <rect x="0" y="0" width="120" height="300" fill="#00338d"/>
-      <!-- 左上の黄色い鉄十字（120×120 の 1:1 比率＆滑らかなカーブくびれ） -->
+      <!-- 左上の黄色い鉄十字（高さ 0〜120 の 1:1 比率） -->
       <path d="M 38,0 L 82,0 Q 67,30 67,53 Q 90,53 120,38 L 120,82 Q 90,67 67,67 Q 67,90 82,120 L 38,120 Q 53,90 53,67 Q 30,67 0,82 L 0,38 Q 30,53 53,53 Q 53,30 38,0 Z" fill="#ffcc00"/>
     </svg>
 
