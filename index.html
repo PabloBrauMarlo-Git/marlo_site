@@ -18,17 +18,33 @@
       min-height: 120vh;
     }
 
-    /* ヘッダー（一番上の看板エリア） */
+    /* ヘッダー（2枚目のオリジナル国旗をSVGで直接背景に描画） */
     header {
-      background: linear-gradient(180deg, #ffffff 50%, #dc143c 50%);
+      position: relative;
+      overflow: hidden;
       color: #222;
-      padding: 30px 20px;
+      padding: 35px 20px;
       text-align: center;
       border-bottom: 4px solid #222;
+      background-color: #b21f2d;
     }
+
+    /* 背景の国旗SVG */
+    .header-flag-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
     header h1 {
+      position: relative;
+      z-index: 1;
       font-size: 2rem;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       display: inline-block;
       padding: 8px 24px;
       border: 3px solid #222;
@@ -145,6 +161,22 @@
 <body>
 
   <header>
+    <!-- 2枚目の国旗をSVGで再現した背景 -->
+    <svg class="header-flag-bg" viewBox="0 0 900 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- 右側の赤地 -->
+      <rect x="250" y="0" width="650" height="300" fill="#b21f2d"/>
+      <!-- 紺色の縁取り十字 -->
+      <rect x="250" y="102" width="650" height="96" fill="#00338d"/>
+      <rect x="615" y="0" width="96" height="300" fill="#00338d"/>
+      <!-- 白色の十字 -->
+      <rect x="250" y="122" width="650" height="56" fill="#ffffff"/>
+      <rect x="635" y="0" width="56" height="300" fill="#ffffff"/>
+      <!-- 左側の紺色縦帯 -->
+      <rect x="0" y="0" width="250" height="300" fill="#00338d"/>
+      <!-- 左上の黄色いクロスパティー -->
+      <path d="M 95,0 L 155,0 L 140,60 L 250,45 L 250,105 L 140,90 L 155,150 L 95,150 L 110,90 L 0,105 L 0,45 L 110,60 Z" fill="#ffcc00"/>
+    </svg>
+
     <h1>まーろ (Pablo Brau Marlo)</h1>
   </header>
 
@@ -182,7 +214,7 @@
               <path d="M208.50002,178.50001c0,0 3.54378,-28.01096 31.75,-27.66666c27.30798,0.33334 31.25,27.66666 31.25,27.66666c0,0 -2.71365,-8.07304 -10.46621,-14.36402c-0.70715,-0.57383 -0.11059,1.34779 -0.59772,2.89217c-1.11384,3.53129 -7.92071,9.489 -14.57344,4.64048c-4.96423,-3.61794 -4.31212,-8.53784 -2.94228,-12.08985c0.81054,-2.10177 2.31943,-2.34474 1.13384,-2.48368c-1.32073,-0.15478 -2.69922,-0.24492 -4.13752,-0.26175c-26.45588,-0.30954 -31.41666,21.66666 -31.41666,21.66666z" fill="#ffffff" stroke="none" stroke-width="1" opacity="0.3"/>
               <path d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 32.65778,14.71109 32.65778,32.85814z" fill="none" stroke="#000000" stroke-width="2"/>
             </g>
-            <!-- 目（CSSのtransformで確実に動かす） -->
+            <!-- 目 -->
             <g id="ball-eyes" fill="#ffffff" stroke="#000000" stroke-width="2" style="transition: transform 0.06s ease-out;">
               <path d="M229.44359,181.68907c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
               <path d="M268.01057,181.40755c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
@@ -222,7 +254,6 @@
       }, 3000);
     }
 
-    // ポーランドボール自身の中心からカーソル（指）の方向へ目を向ける
     const ballBox = document.getElementById("polandball-box");
     const eyes = document.getElementById("ball-eyes");
 
@@ -235,13 +266,11 @@
       const dy = clientY - ballCenterY;
 
       const angle = Math.atan2(dy, dx);
-      // 目の移動量を少し大きくしてハッキリ見えるように調整
       const distance = Math.min(Math.hypot(dx, dy) / 25, 8.5);
 
       const moveX = Math.cos(angle) * distance;
       const moveY = Math.sin(angle) * distance;
 
-      // iPad Safariでも確実に動くCSSのtransformを使用
       eyes.style.transform = `translate(${moveX.toFixed(2)}px, ${moveY.toFixed(2)}px)`;
     }
 
