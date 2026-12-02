@@ -29,7 +29,7 @@
       background-color: #b21f2d;
     }
 
-    /* 背景の国旗SVG（xMinYMid slice で左端基準＆縦横比を完全キープ！） */
+    /* 背景の国旗SVG */
     .header-flag-bg {
       position: absolute;
       top: 0;
@@ -171,10 +171,10 @@
       <!-- 白色の十字（横棒は右端まで伸び、縦棒は通常の太さ） -->
       <rect x="120" y="147" width="2880" height="42" fill="#ffffff"/>
       <rect x="255" y="0" width="42" height="300" fill="#ffffff"/>
-      <!-- 左端の紺色縦帯 -->
+      <!-- 左端の紺色縦帯（幅120） -->
       <rect x="0" y="0" width="120" height="300" fill="#00338d"/>
-      <!-- 左上の黄色いクロスパティー（歪みなしの正比率） -->
-      <path d="M 46,0 L 74,0 L 67,38 L 120,31 L 120,59 L 67,52 L 74,90 L 46,90 L 53,52 L 0,59 L 0,31 L 53,38 Z" fill="#ffcc00"/>
+      <!-- 左上の黄色い鉄十字（120×120 の完全1:1比率） -->
+      <path d="M 44,0 L 76,0 L 68,52 L 120,44 L 120,76 L 68,68 L 76,120 L 44,120 L 52,68 L 0,76 L 0,44 L 52,52 Z" fill="#ffcc00"/>
     </svg>
 
     <h1>まーろ (Pablo Brau Marlo)</h1>
@@ -212,84 +212,4 @@
               <path d="M207.34221,180.91442c0,-16.88163 14.62139,-30.56689 32.65779,-30.56689c17.92992,0 32.48503,13.52416 32.65625,30.26825c-3.04958,0.01122 -65.31404,0.95712 -65.31404,0.29864z" fill="#e70000" stroke="none" stroke-width="0"/>
               <path d="M208.0903,189.62772c0,0 10.2079,12.05535 31.76196,11.98204c20.75143,-0.07058 31.84878,-11.20715 31.84878,-11.20715c0,0 -6.31477,19.02501 -32.68257,19.02501c-26.9527,0 -30.92816,-19.7999 -30.92816,-19.7999z" fill="#000000" stroke="none" stroke-width="1" opacity="0.4"/>
               <path d="M208.50002,178.50001c0,0 3.54378,-28.01096 31.75,-27.66666c27.30798,0.33334 31.25,27.66666 31.25,27.66666c0,0 -2.71365,-8.07304 -10.46621,-14.36402c-0.70715,-0.57383 -0.11059,1.34779 -0.59772,2.89217c-1.11384,3.53129 -7.92071,9.489 -14.57344,4.64048c-4.96423,-3.61794 -4.31212,-8.53784 -2.94228,-12.08985c0.81054,-2.10177 2.31943,-2.34474 1.13384,-2.48368c-1.32073,-0.15478 -2.69922,-0.24492 -4.13752,-0.26175c-26.45588,-0.30954 -31.41666,21.66666 -31.41666,21.66666z" fill="#ffffff" stroke="none" stroke-width="1" opacity="0.3"/>
-              <path d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 32.65778,14.71109 32.65778,32.85814z" fill="none" stroke="#000000" stroke-width="2"/>
-            </g>
-            <!-- 目 -->
-            <g id="ball-eyes" fill="#ffffff" stroke="#000000" stroke-width="2" style="transition: transform 0.06s ease-out;">
-              <path d="M229.44359,181.68907c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
-              <path d="M268.01057,181.40755c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
-            </g>
-          </g>
-        </g>
-      </svg>
-    </div>
-  </div>
-
-  <script>
-    const speeches = [
-      "チャンネル登録よろしく！",
-      "Poland cannot into space... でも動画は宇宙一！",
-      "新作動画もぜひ見てね！",
-      "つんつんしないで〜！"
-    ];
-
-    let speechTimer;
-
-    function bounceBall(element) {
-      element.classList.remove("jump-anim");
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          element.classList.add("jump-anim");
-        });
-      });
-
-      const bubble = document.getElementById("ball-speech");
-      const randomSpeech = speeches[Math.floor(Math.random() * speeches.length)];
-      bubble.textContent = randomSpeech;
-      bubble.classList.add("show");
-
-      clearTimeout(speechTimer);
-      speechTimer = setTimeout(() => {
-        bubble.classList.remove("show");
-      }, 3000);
-    }
-
-    const ballBox = document.getElementById("polandball-box");
-    const eyes = document.getElementById("ball-eyes");
-
-    function lookAtCursor(clientX, clientY) {
-      const rect = ballBox.getBoundingClientRect();
-      const ballCenterX = rect.left + rect.width / 2;
-      const ballCenterY = rect.top + rect.height / 2;
-
-      const dx = clientX - ballCenterX;
-      const dy = clientY - ballCenterY;
-
-      const angle = Math.atan2(dy, dx);
-      const distance = Math.min(Math.hypot(dx, dy) / 25, 8.5);
-
-      const moveX = Math.cos(angle) * distance;
-      const moveY = Math.sin(angle) * distance;
-
-      eyes.style.transform = `translate(${moveX.toFixed(2)}px, ${moveY.toFixed(2)}px)`;
-    }
-
-    window.addEventListener("mousemove", (e) => {
-      lookAtCursor(e.clientX, e.clientY);
-    });
-
-    window.addEventListener("touchmove", (e) => {
-      if (e.touches.length > 0) {
-        lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    window.addEventListener("touchstart", (e) => {
-      if (e.touches.length > 0) {
-        lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-  </script>
-
-</body>
-</html>
+              <path d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 3
