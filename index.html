@@ -18,7 +18,7 @@
       min-height: 120vh;
     }
 
-    /* ヘッダー */
+    /* ヘッダー（一番上の看板エリア） */
     header {
       background: linear-gradient(180deg, #ffffff 50%, #dc143c 50%);
       color: #222;
@@ -102,10 +102,10 @@
       border-radius: 12px;
       padding: 8px 14px;
       font-weight: bold;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       box-shadow: 3px 3px 0px #222;
-      margin-bottom: 10px;
-      max-width: 240px;
+      margin-bottom: 12px;
+      max-width: 260px;
       opacity: 0;
       transform: translateY(5px);
       transition: opacity 0.2s, transform 0.2s;
@@ -116,18 +116,19 @@
       transform: translateY(0);
     }
 
+    /* ポーランドボールのサイズ（110px → 165px に拡大！） */
     .custom-character {
-      width: 110px;
+      width: 165px;
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      filter: drop-shadow(3px 4px 0px rgba(0,0,0,0.25));
+      filter: drop-shadow(4px 5px 0px rgba(0,0,0,0.25));
     }
 
     /* クリックで跳ねるアニメーション */
     @keyframes jump {
       0%, 100% { transform: translateY(0) scale(1, 1); }
-      30% { transform: translateY(-35px) scale(0.9, 1.1); }
+      30% { transform: translateY(-40px) scale(0.9, 1.1); }
       60% { transform: translateY(0) scale(1.15, 0.85); }
     }
     .jump-anim {
@@ -181,7 +182,7 @@
               <path d="M208.50002,178.50001c0,0 3.54378,-28.01096 31.75,-27.66666c27.30798,0.33334 31.25,27.66666 31.25,27.66666c0,0 -2.71365,-8.07304 -10.46621,-14.36402c-0.70715,-0.57383 -0.11059,1.34779 -0.59772,2.89217c-1.11384,3.53129 -7.92071,9.489 -14.57344,4.64048c-4.96423,-3.61794 -4.31212,-8.53784 -2.94228,-12.08985c0.81054,-2.10177 2.31943,-2.34474 1.13384,-2.48368c-1.32073,-0.15478 -2.69922,-0.24492 -4.13752,-0.26175c-26.45588,-0.30954 -31.41666,21.66666 -31.41666,21.66666z" fill="#ffffff" stroke="none" stroke-width="1" opacity="0.3"/>
               <path d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 32.65778,14.71109 32.65778,32.85814z" fill="none" stroke="#000000" stroke-width="2"/>
             </g>
-            <!-- 目（ボールの中心からカーソルの方向を向くパーツ） -->
+            <!-- 目 -->
             <g id="ball-eyes" fill="#ffffff" stroke="#000000" stroke-width="2">
               <path d="M229.44359,181.68907c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
               <path d="M268.01057,181.40755c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
@@ -226,18 +227,14 @@
     const eyes = document.getElementById("ball-eyes");
 
     function lookAtCursor(clientX, clientY) {
-      // ボールの現在位置（中心座標）を取得
       const rect = ballBox.getBoundingClientRect();
       const ballCenterX = rect.left + rect.width / 2;
       const ballCenterY = rect.top + rect.height / 2;
 
-      // ボールの中心からカーソルへの距離（X, Y）
       const dx = clientX - ballCenterX;
       const dy = clientY - ballCenterY;
 
-      // カーソルまでの角度（ラジアン）と距離を計算
       const angle = Math.atan2(dy, dx);
-      // 顔からはみ出さないように最大移動量を 6.5 に制限しつつ、近いときは自然に動く
       const distance = Math.min(Math.hypot(dx, dy) / 35, 6.5);
 
       const moveX = Math.cos(angle) * distance;
@@ -252,16 +249,4 @@
 
     window.addEventListener("touchmove", (e) => {
       if (e.touches.length > 0) {
-        lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    window.addEventListener("touchstart", (e) => {
-      if (e.touches.length > 0) {
-        lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-  </script>
-
-</body>
-</html>
+        lookAtCursor(e.touches
