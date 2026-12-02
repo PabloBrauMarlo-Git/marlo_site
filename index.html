@@ -18,7 +18,7 @@
       min-height: 120vh;
     }
 
-    /* ヘッダー（2枚目のオリジナル国旗をSVGで直接背景に描画） */
+    /* ヘッダー（左端に正しい比率の国旗を置き、赤背景と横棒だけを右端まで伸ばす） */
     header {
       position: relative;
       overflow: hidden;
@@ -29,7 +29,7 @@
       background-color: #b21f2d;
     }
 
-    /* 背景の国旗SVG */
+    /* 背景の国旗SVG（xMinYMid slice で左端基準＆縦横比を完全キープ！） */
     .header-flag-bg {
       position: absolute;
       top: 0;
@@ -161,20 +161,20 @@
 <body>
 
   <header>
-    <!-- 2枚目の国旗をSVGで再現した背景 -->
-    <svg class="header-flag-bg" viewBox="0 0 900 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- 右側の赤地 -->
-      <rect x="250" y="0" width="650" height="300" fill="#b21f2d"/>
-      <!-- 紺色の縁取り十字 -->
-      <rect x="250" y="102" width="650" height="96" fill="#00338d"/>
-      <rect x="615" y="0" width="96" height="300" fill="#00338d"/>
-      <!-- 白色の十字 -->
-      <rect x="250" y="122" width="650" height="56" fill="#ffffff"/>
-      <rect x="635" y="0" width="56" height="300" fill="#ffffff"/>
-      <!-- 左側の紺色縦帯 -->
-      <rect x="0" y="0" width="250" height="300" fill="#00338d"/>
-      <!-- 左上の黄色いクロスパティー -->
-      <path d="M 95,0 L 155,0 L 140,60 L 250,45 L 250,105 L 140,90 L 155,150 L 95,150 L 110,90 L 0,105 L 0,45 L 110,60 Z" fill="#ffcc00"/>
+    <!-- 左端に本来の比率の国旗を配置し、赤地と横棒を右端まで伸ばすSVG -->
+    <svg class="header-flag-bg" viewBox="0 0 3000 300" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <!-- 右端まで伸びる赤地 -->
+      <rect x="120" y="0" width="2880" height="300" fill="#b21f2d"/>
+      <!-- 紺色の縁取り十字（横棒は右端まで伸び、縦棒は通常の太さ） -->
+      <rect x="120" y="132" width="2880" height="72" fill="#00338d"/>
+      <rect x="240" y="0" width="72" height="300" fill="#00338d"/>
+      <!-- 白色の十字（横棒は右端まで伸び、縦棒は通常の太さ） -->
+      <rect x="120" y="147" width="2880" height="42" fill="#ffffff"/>
+      <rect x="255" y="0" width="42" height="300" fill="#ffffff"/>
+      <!-- 左端の紺色縦帯 -->
+      <rect x="0" y="0" width="120" height="300" fill="#00338d"/>
+      <!-- 左上の黄色いクロスパティー（歪みなしの正比率） -->
+      <path d="M 46,0 L 74,0 L 67,38 L 120,31 L 120,59 L 67,52 L 74,90 L 46,90 L 53,52 L 0,59 L 0,31 L 53,38 Z" fill="#ffcc00"/>
     </svg>
 
     <h1>まーろ (Pablo Brau Marlo)</h1>
