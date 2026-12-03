@@ -52,26 +52,26 @@
       100% { opacity: 1; transform: scale(1.15); }
     }
 
-    /* 太陽と月 */
+    /* 太陽と月（2.5倍サイズに拡大！） */
     .celestial-body {
       position: absolute;
-      width: 72px;
-      height: 72px;
       border-radius: 50%;
       transform: translate(-50%, -50%);
       transition: opacity 0.3s ease;
     }
     .sun {
+      width: 180px;
+      height: 180px;
       background: radial-gradient(circle at 35% 35%, #fff7b2, #ffd000 60%, #ff9900);
-      box-shadow: 0 0 35px rgba(255, 220, 50, 0.85), 0 0 70px rgba(255, 180, 0, 0.45);
+      box-shadow: 0 0 75px rgba(255, 220, 50, 0.85), 0 0 150px rgba(255, 180, 0, 0.45);
     }
     .moon {
-      width: 62px;
-      height: 62px;
+      width: 155px;
+      height: 155px;
       background: radial-gradient(circle at 30% 30%, #fffdf0, #f4e89b 70%, #d8c86c);
-      box-shadow: 0 0 25px rgba(255, 250, 200, 0.7);
+      box-shadow: 0 0 55px rgba(255, 250, 200, 0.7);
     }
-    /* 月のクレーター模様 */
+    /* 月のクレーター模様（2.5倍に合わせて調整） */
     .moon::before, .moon::after {
       content: "";
       position: absolute;
@@ -79,16 +79,16 @@
       border-radius: 50%;
     }
     .moon::before {
-      width: 14px;
-      height: 14px;
-      top: 14px;
-      left: 16px;
+      width: 35px;
+      height: 35px;
+      top: 35px;
+      left: 40px;
     }
     .moon::after {
-      width: 9px;
-      height: 9px;
-      top: 34px;
-      left: 28px;
+      width: 22px;
+      height: 22px;
+      top: 85px;
+      left: 70px;
     }
 
     /* 雲 */
@@ -485,7 +485,6 @@
   </div>
 
   <script>
-    // ▼ 星をランダムに45個生成する（Scratchの「クローンを作る」と同じ！） ▼
     const starsLayer = document.getElementById("stars-layer");
     for (let i = 0; i < 45; i++) {
       const star = document.createElement("div");
@@ -539,7 +538,6 @@
         timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
       }
 
-      // 1. 空のグラデーション計算
       let startKey = skyKeys[0];
       let endKey = skyKeys[skyKeys.length - 1];
       for (let i = 0; i < skyKeys.length - 1; i++) {
@@ -555,11 +553,10 @@
       const bottomColor = mixColor(startKey.bottom, endKey.bottom, t);
       document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
 
-      // 2. 太陽の位置（6時〜18時の間に空をアーチ状に横切る）
       if (hours >= 5.5 && hours <= 18.5) {
-        const sunProgress = (hours - 5.5) / 13; // 0.0(日の出) 〜 1.0(日の入り)
-        const sunX = 10 + sunProgress * 80; // 左10% → 右90%
-        const sunY = 78 - Math.sin(sunProgress * Math.PI) * 58; // 下78% → 頂点20% → 下78%
+        const sunProgress = (hours - 5.5) / 13;
+        const sunX = 10 + sunProgress * 80;
+        const sunY = 78 - Math.sin(sunProgress * Math.PI) * 58;
         sunEl.style.left = `${sunX}%`;
         sunEl.style.top = `${sunY}%`;
         sunEl.style.opacity = Math.min(1, Math.sin(sunProgress * Math.PI) * 4);
@@ -567,8 +564,7 @@
         sunEl.style.opacity = 0;
       }
 
-      // 3. 月の位置（18時〜翌6時の間に空をアーチ状に横切る）
-      const nightHours = hours >= 18 ? hours - 18 : hours + 6; // 18時=0, 0時=6, 6時=12
+      const nightHours = hours >= 18 ? hours - 18 : hours + 6;
       if (nightHours >= -0.5 && nightHours <= 12.5) {
         const moonProgress = (nightHours + 0.5) / 13;
         const moonX = 10 + moonProgress * 80;
@@ -580,7 +576,6 @@
         moonEl.style.opacity = 0;
       }
 
-      // 4. 星の表示（夜18時〜翌6時だけキラキラ表示）
       if (hours >= 18.5 || hours <= 5.5) {
         starsLayer.style.opacity = 1;
         cloudsLayer.style.filter = "brightness(0.45)";
