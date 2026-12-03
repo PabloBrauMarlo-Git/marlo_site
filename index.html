@@ -296,6 +296,8 @@
       margin-bottom: 10px;
       width: 270px;
       box-shadow: 4px 4px 0px #222;
+      max-height: 75vh;
+      overflow-y: auto;
     }
     .settings-panel.open {
       display: block;
@@ -333,6 +335,8 @@
     }
     .panel-btn.green { background: #22c55e; }
     .panel-btn.orange { background: #f97316; }
+    .panel-btn.purple { background: #8b5cf6; }
+    .panel-btn.off { background: #6b7280; }
 
     .weather-grid {
       display: grid;
@@ -485,6 +489,11 @@
       </div>
       <button class="panel-btn green" onclick="useCurrentLocationWeather()">📍 現在地の天気に合わせる</button>
       <button class="panel-btn orange" onclick="resetToRealWeather()">リアルタイム天気に戻す</button>
+
+      <hr class="settings-divider">
+
+      <h3>✨ エフェクト表示</h3>
+      <button id="effect-toggle-btn" class="panel-btn purple" onclick="toggleWeatherEffects()">雨・雪エフェクト: ON</button>
     </div>
     <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
   </div>
@@ -585,13 +594,17 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 雨（水しぶき）＆雪（積もって2秒で溶ける）のキャンバスシステム ▼
+    // ▼ 3. 雨（水しぶき）＆雪（積もって10秒で溶ける・上限350粒）のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
     let raindrops = [];
     let splashes = [];
     let snowflakes = [];
-    let settledSnow = []; // 積もった雪のリスト
+    let settledSnow = [];
+    let weatherEffectsEnabled = true; // エフェクトON/OFFフラグ
+
+    const MAX_SETTLED_SNOW = 350; // 積雪の最大上限数
+    const SNOW_MELT_DURATION = 10000; // 10秒（10000ms）で溶ける
 
     function resizeWeatherCanvas() {
       weatherCanvas.width = window.innerWidth;
@@ -613,6 +626,13 @@
           life: 1.0
         });
       }
+    }
+
+    function addSettledSnow(snowObj) {
+      if (settledSnow.length >= MAX_SETTLED_SNOW) {
+        settledSnow.shift(); // 上限を超えたら一番古い雪を削除
+      }
+      settledSnow.push(snowObj);
     }
 
     function initWeatherParticles(weather) {
@@ -647,7 +667,12 @@
     function animateWeather() {
       ctx.clearRect(0, 0, weatherCanvas.width, weatherCanvas.height);
 
-      // 当たり判定の対象（カード類とポーランドボール）の現在位置を取得
+      // エフェクトOFFのときは描画・計算をスキップして軽くする
+      if (!weatherEffectsEnabled) {
+        requestAnimationFrame(animateWeather);
+        return;
+      }
+
       const cards = Array.from(document.querySelectorAll(".weather-collider")).map((el, idx) => ({
         id: idx,
         rect: el.getBoundingClientRect()
@@ -717,7 +742,6 @@
       } else if (currentWeather === "snow") {
         const now = performance.now();
 
-        // 1. 降ってくる雪の更新と着地判定
         for (let f of snowflakes) {
           const prevY = f.y;
           f.y += f.vy;
@@ -726,10 +750,9 @@
 
           let landed = false;
 
-          // ポーランドボールの上半分に着地したか
           const distToBall = Math.hypot(f.x - ballCenterX, f.y - ballCenterY);
           if (distToBall <= ballRadius && f.y <= ballCenterY - 4) {
-            settledSnow.push({
+            addSettledSnow({
               target: "ball",
               offsetX: f.x - ballCenterX,
               offsetY: f.y - ballCenterY,
@@ -739,12 +762,11 @@
             landed = true;
           }
 
-          // カードの上辺に着地したか
           if (!landed) {
             for (let card of cards) {
               const rect = card.rect;
               if (f.x >= rect.left + 8 && f.x <= rect.right - 8 && prevY <= rect.top + 3 && f.y >= rect.top) {
-                settledSnow.push({
+                addSettledSnow({
                   target: "card",
                   cardId: card.id,
                   offsetX: f.x - rect.left,
@@ -757,32 +779,27 @@
             }
           }
 
-          // 着地したか画面下に落ちたら上から再スタート
           if (landed || f.y > weatherCanvas.height + 10) {
             f.y = -10 - Math.random() * 40;
             f.x = Math.random() * weatherCanvas.width;
           }
 
-          // 降っている途中の雪を描画
           ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 2. 積もった雪の描画と「2秒（2000ms）かけて溶ける」処理
-        const meltDuration = 2000;
         for (let i = settledSnow.length - 1; i >= 0; i--) {
           const s = settledSnow[i];
           const age = now - s.born;
 
-          if (age >= meltDuration) {
+          if (age >= SNOW_MELT_DURATION) {
             settledSnow.splice(i, 1);
             continue;
           }
 
-          // 残り寿命の割合（1.0 → 0.0）
-          const lifeRatio = 1 - (age / meltDuration);
+          const lifeRatio = 1 - (age / SNOW_MELT_DURATION);
           const currentRadius = s.r * (0.25 + 0.75 * lifeRatio);
 
           let drawX = 0;
@@ -796,7 +813,6 @@
             drawY = rect.top;
           }
 
-          // 積もった雪は少し平べったい楕円で描画して「積もった感」を出す
           ctx.fillStyle = `rgba(255, 255, 255, ${(0.95 * lifeRatio).toFixed(2)})`;
           ctx.beginPath();
           ctx.ellipse(drawX, drawY, currentRadius * 1.35, currentRadius * 0.75, 0, 0, Math.PI * 2);
@@ -805,6 +821,26 @@
       }
 
       requestAnimationFrame(animateWeather);
+    }
+
+    // 雨・雪エフェクトのON/OFF切り替え
+    function toggleWeatherEffects() {
+      weatherEffectsEnabled = !weatherEffectsEnabled;
+      const btn = document.getElementById("effect-toggle-btn");
+      if (weatherEffectsEnabled) {
+        btn.textContent = "雨・雪エフェクト: ON";
+        btn.classList.remove("off");
+        btn.classList.add("purple");
+        initWeatherParticles(currentWeather);
+      } else {
+        btn.textContent = "雨・雪エフェクト: OFF";
+        btn.classList.remove("purple");
+        btn.classList.add("off");
+        raindrops = [];
+        splashes = [];
+        snowflakes = [];
+        settledSnow = [];
+      }
     }
 
     // ▼ 4. 時間＆天気システム ▼
@@ -859,7 +895,9 @@
       document.querySelectorAll(".weather-chip").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.weather === weather);
       });
-      initWeatherParticles(weather);
+      if (weatherEffectsEnabled) {
+        initWeatherParticles(weather);
+      }
       updateSkyColor();
     }
 
