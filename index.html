@@ -35,7 +35,7 @@
       overflow: hidden;
     }
 
-    /* 雨・雪・積雪用のキャンバス */
+    /* 雨・雪・落ち葉用のキャンバス */
     #weather-canvas {
       position: fixed;
       top: 0;
@@ -431,7 +431,7 @@
     </div>
   </div>
 
-  <!-- 雨粒・水しぶき・雪・積雪アニメーション用キャンバス -->
+  <!-- 雨粒・水しぶき・雪・落ち葉アニメーション用キャンバス -->
   <canvas id="weather-canvas"></canvas>
 
   <header>
@@ -599,7 +599,7 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 雨（水しぶき）＆雪（積もって15秒で溶ける・上限450粒・ジャンプで飛び散る）のキャンバスシステム ▼
+    // ▼ 3. 雨・雪・落ち葉のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
     let raindrops = [];
@@ -607,10 +607,15 @@
     let snowflakes = [];
     let settledSnow = [];
     let flungSnow = [];
+    let fallingLeaves = [];
+    let settledLeaves = [];
     let weatherEffectsEnabled = true;
 
     const MAX_SETTLED_SNOW = 450;
     const SNOW_MELT_DURATION = 15000;
+    const MAX_SETTLED_LEAVES = 200;
+    const LEAF_FADE_DURATION = 15000;
+    const LEAF_COLORS = ["#e63946", "#f4a261", "#e9c46a", "#d95d39", "#c84b31"];
 
     function resizeWeatherCanvas() {
       weatherCanvas.width = window.innerWidth;
@@ -641,12 +646,41 @@
       settledSnow.push(snowObj);
     }
 
+    function addSettledLeaf(leafObj) {
+      if (settledLeaves.length >= MAX_SETTLED_LEAVES) {
+        settledLeaves.shift();
+      }
+      settledLeaves.push(leafObj);
+    }
+
+    function drawLeafShape(ctx, x, y, size, angle, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(-size, 0);
+      ctx.quadraticCurveTo(0, -size * 0.75, size, 0);
+      ctx.quadraticCurveTo(0, size * 0.75, -size, 0);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(70, 30, 10, 0.35)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.7, 0);
+      ctx.lineTo(size * 0.7, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     function initWeatherParticles(weather) {
       raindrops = [];
       splashes = [];
       snowflakes = [];
       settledSnow = [];
       flungSnow = [];
+      fallingLeaves = [];
+      settledLeaves = [];
 
       if (weather === "rain") {
         for (let i = 0; i < 85; i++) {
@@ -665,7 +699,8 @@
             y: Math.random() * weatherCanvas.height,
             r: 2.8 + Math.random() * 3.2,
             vy: 1.3 + Math.random() * 1.6,
-            phase: Math.random() * Math.PI * 2
+            phase: Math.random() * Math.PI * 2,
+            fromClick: false
           });
         }
       }
@@ -687,7 +722,9 @@
       const ballCenterX = ballRect.left + ballRect.width / 2;
       const ballCenterY = ballRect.top + ballRect.height * 0.54;
       const ballRadius = ballRect.width * 0.44;
+      const now = performance.now();
 
+      // 1. 雨の描画
       if (currentWeather === "rain") {
         ctx.strokeStyle = "rgba(215, 240, 255, 0.85)";
         ctx.lineWidth = 2;
@@ -745,10 +782,12 @@
           ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
-      } else if (currentWeather === "snow") {
-        const now = performance.now();
+      }
 
-        for (let f of snowflakes) {
+      // 2. 雪の描画（天気が雪のとき、または雪の粒が残っているとき）
+      if (currentWeather === "snow" || snowflakes.length > 0 || settledSnow.length > 0 || flungSnow.length > 0) {
+        for (let i = snowflakes.length - 1; i >= 0; i--) {
+          const f = snowflakes[i];
           const prevY = f.y;
           f.y += f.vy;
           f.phase += 0.03;
@@ -786,8 +825,13 @@
           }
 
           if (landed || f.y > weatherCanvas.height + 10) {
-            f.y = -10 - Math.random() * 40;
-            f.x = Math.random() * weatherCanvas.width;
+            if (f.fromClick || currentWeather !== "snow") {
+              snowflakes.splice(i, 1);
+              continue;
+            } else {
+              f.y = -10 - Math.random() * 40;
+              f.x = Math.random() * weatherCanvas.width;
+            }
           }
 
           ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
@@ -825,7 +869,6 @@
           ctx.fill();
         }
 
-        // 飛び散った雪のアニメーション
         for (let i = flungSnow.length - 1; i >= 0; i--) {
           const fs = flungSnow[i];
           fs.x += fs.vx;
@@ -842,6 +885,97 @@
           ctx.beginPath();
           ctx.arc(fs.x, fs.y, fs.r, 0, Math.PI * 2);
           ctx.fill();
+        }
+      }
+
+      // 3. 落ち葉の描画（雪じゃないときのクリックで出現）
+      if (fallingLeaves.length > 0 || settledLeaves.length > 0) {
+        for (let i = fallingLeaves.length - 1; i >= 0; i--) {
+          const lf = fallingLeaves[i];
+          const prevY = lf.y;
+
+          if (lf.flung) {
+            lf.x += lf.vx;
+            lf.y += lf.vy;
+            lf.vy += 0.22;
+            lf.angle += lf.vAngle;
+            lf.life -= 0.03;
+            if (lf.life <= 0 || lf.y > weatherCanvas.height + 20) {
+              fallingLeaves.splice(i, 1);
+              continue;
+            }
+            drawLeafShape(ctx, lf.x, lf.y, lf.size, lf.angle, lf.color, lf.life);
+            continue;
+          }
+
+          lf.y += lf.vy;
+          lf.phase += 0.04;
+          lf.x += Math.sin(lf.phase) * 1.6;
+          lf.angle += lf.vAngle;
+
+          let landed = false;
+          const distToBall = Math.hypot(lf.x - ballCenterX, lf.y - ballCenterY);
+          if (distToBall <= ballRadius && lf.y <= ballCenterY - 4) {
+            addSettledLeaf({
+              target: "ball",
+              offsetX: lf.x - ballCenterX,
+              offsetY: lf.y - ballCenterY,
+              size: lf.size,
+              angle: (Math.random() - 0.5) * 0.5,
+              color: lf.color,
+              born: now
+            });
+            landed = true;
+          }
+
+          if (!landed) {
+            for (let card of cards) {
+              const rect = card.rect;
+              if (lf.x >= rect.left + 8 && lf.x <= rect.right - 8 && prevY <= rect.top + 3 && lf.y >= rect.top) {
+                addSettledLeaf({
+                  target: "card",
+                  cardId: card.id,
+                  offsetX: lf.x - rect.left,
+                  size: lf.size,
+                  angle: (Math.random() - 0.5) * 0.3,
+                  color: lf.color,
+                  born: now
+                });
+                landed = true;
+                break;
+              }
+            }
+          }
+
+          if (landed || lf.y > weatherCanvas.height + 15) {
+            fallingLeaves.splice(i, 1);
+            continue;
+          }
+
+          drawLeafShape(ctx, lf.x, lf.y, lf.size, lf.angle, lf.color, 0.95);
+        }
+
+        for (let i = settledLeaves.length - 1; i >= 0; i--) {
+          const sl = settledLeaves[i];
+          const age = now - sl.born;
+          if (age >= LEAF_FADE_DURATION) {
+            settledLeaves.splice(i, 1);
+            continue;
+          }
+
+          const lifeRatio = 1 - (age / LEAF_FADE_DURATION);
+          let drawX = 0;
+          let drawY = 0;
+          if (sl.target === "ball") {
+            drawX = ballCenterX + sl.offsetX;
+            drawY = ballCenterY + sl.offsetY;
+          } else if (cards[sl.cardId]) {
+            const rect = cards[sl.cardId].rect;
+            drawX = rect.left + sl.offsetX;
+            drawY = rect.top;
+          }
+
+          drawLeafShape(ctx, drawX, drawY, sl.size, sl.angle, sl.color, Math.min(0.95, lifeRatio * 1.4));
         }
       }
 
@@ -866,6 +1000,8 @@
         snowflakes = [];
         settledSnow = [];
         flungSnow = [];
+        fallingLeaves = [];
+        settledLeaves = [];
       }
     }
 
@@ -1094,11 +1230,11 @@
         });
       });
 
-      // 頭に乗っている雪をふわっと吹き飛ばす！
       const ballRect = element.getBoundingClientRect();
       const ballCenterX = ballRect.left + ballRect.width / 2;
       const ballCenterY = ballRect.top + ballRect.height * 0.54;
 
+      // 頭に乗っている雪を吹き飛ばす
       for (let i = settledSnow.length - 1; i >= 0; i--) {
         if (settledSnow[i].target === "ball") {
           const s = settledSnow[i];
@@ -1114,6 +1250,29 @@
             life: 1.0
           });
           settledSnow.splice(i, 1);
+        }
+      }
+
+      // 頭に乗っている落ち葉も吹き飛ばす
+      for (let i = settledLeaves.length - 1; i >= 0; i--) {
+        if (settledLeaves[i].target === "ball") {
+          const sl = settledLeaves[i];
+          const startX = ballCenterX + sl.offsetX;
+          const startY = ballCenterY + sl.offsetY;
+          const pushDir = sl.offsetX >= 0 ? 1 : -1;
+          fallingLeaves.push({
+            x: startX,
+            y: startY,
+            vx: pushDir * (1.8 + Math.random() * 3.2),
+            vy: -3.2 - Math.random() * 3.0,
+            size: sl.size,
+            angle: sl.angle,
+            vAngle: (Math.random() - 0.5) * 0.25,
+            color: sl.color,
+            flung: true,
+            life: 1.0
+          });
+          settledLeaves.splice(i, 1);
         }
       }
 
@@ -1159,6 +1318,41 @@
     window.addEventListener("touchstart", (e) => {
       if (e.touches.length > 0) lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
+
+    // ▼ 6. クリックした場所に雪または落ち葉を出す ▼
+    window.addEventListener("click", (e) => {
+      if (!weatherEffectsEnabled) return;
+      if (e.target.closest(".settings-wrapper")) return;
+
+      if (currentWeather === "snow") {
+        // 雪が降っているときは雪を5粒出す
+        for (let i = 0; i < 5; i++) {
+          snowflakes.push({
+            x: e.clientX + (Math.random() - 0.5) * 24,
+            y: e.clientY + (Math.random() - 0.5) * 16,
+            r: 2.8 + Math.random() * 3.2,
+            vy: 1.1 + Math.random() * 1.5,
+            phase: Math.random() * Math.PI * 2,
+            fromClick: true
+          });
+        }
+      } else {
+        // 雪以外のときは落ち葉を3枚ひらひら落とす
+        for (let i = 0; i < 3; i++) {
+          fallingLeaves.push({
+            x: e.clientX + (Math.random() - 0.5) * 30,
+            y: e.clientY + (Math.random() - 0.5) * 16,
+            vy: 1.2 + Math.random() * 1.1,
+            phase: Math.random() * Math.PI * 2,
+            size: 6.5 + Math.random() * 3.5,
+            angle: Math.random() * Math.PI * 2,
+            vAngle: (Math.random() - 0.5) * 0.08,
+            color: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)],
+            flung: false
+          });
+        }
+      }
+    });
   </script>
 
 </body>
