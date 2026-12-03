@@ -52,7 +52,7 @@
       100% { opacity: 1; transform: scale(1.15); }
     }
 
-    /* 太陽と月（2.5倍サイズに拡大！） */
+    /* 太陽と月（2.5倍サイズ） */
     .celestial-body {
       position: absolute;
       border-radius: 50%;
@@ -71,7 +71,7 @@
       background: radial-gradient(circle at 30% 30%, #fffdf0, #f4e89b 70%, #d8c86c);
       box-shadow: 0 0 55px rgba(255, 250, 200, 0.7);
     }
-    /* 月のクレーター模様（2.5倍に合わせて調整） */
+    /* 月のクレーター模様 */
     .moon::before, .moon::after {
       content: "";
       position: absolute;
@@ -221,7 +221,10 @@
       padding: 0 20px;
     }
     section {
-      background: rgba(255, 255, 255, 0.95);
+      /* 後ろの太陽や月、雲が透ける半透明の白 */
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       padding: 30px;
       margin-bottom: 30px;
       border: 3px solid #222;
@@ -235,7 +238,7 @@
 
     /* チャンネル紹介ボックス */
     .channel-box {
-      background-color: #fff8e7;
+      background-color: rgba(255, 248, 231, 0.78);
       border: 3px solid #222;
       border-radius: 12px;
       padding: 25px;
