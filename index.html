@@ -18,7 +18,7 @@
       min-height: 120vh;
     }
 
-    /* ▼ 空の天体（星・太陽・月・雲・雨雪）レイヤー ▼ */
+    /* ▼ 空の天体（星・太陽・月・雲）レイヤー ▼ */
     .sky-objects {
       position: fixed;
       top: 0;
@@ -28,6 +28,17 @@
       z-index: -1;
       pointer-events: none;
       overflow: hidden;
+    }
+
+    /* 雨・雪・水しぶき用のキャンバス（カードやキャラの手前で弾けるように z-index を調整） */
+    #weather-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 500;
+      pointer-events: none;
     }
 
     /* 星のコンテナ */
@@ -142,40 +153,6 @@
       from { transform: translateX(-220px); }
       to { transform: translateX(calc(100vw + 220px)); }
     }
-
-    /* 雨・雪パーティクルレイヤー */
-    .precipitation-layer {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-    }
-    .raindrop {
-      position: absolute;
-      top: -30px;
-      width: 2px;
-      height: 18px;
-      background: rgba(200, 230, 255, 0.75);
-      border-radius: 2px;
-      animation: fall-rain linear infinite;
-    }
-    @keyframes fall-rain {
-      to { transform: translateY(105vh) translateX(-25px); }
-    }
-    .snowflake {
-      position: absolute;
-      top: -20px;
-      background: #fff;
-      border-radius: 50%;
-      box-shadow: 0 0 5px rgba(255,255,255,0.8);
-      animation: fall-snow linear infinite;
-    }
-    @keyframes fall-snow {
-      0% { transform: translateY(0) translateX(0); }
-      50% { transform: translateY(52vh) translateX(18px); }
-      100% { transform: translateY(105vh) translateX(-10px); }
-    }
     /* ▲ 空の天体レイヤーここまで ▲ */
 
     /* ヘッダー */
@@ -187,6 +164,7 @@
       text-align: center;
       border-bottom: 4px solid #222;
       background-color: #b21f2d;
+      z-index: 600;
     }
     .header-flag-bg {
       position: absolute;
@@ -214,6 +192,8 @@
       max-width: 800px;
       margin: 40px auto;
       padding: 0 20px;
+      position: relative;
+      z-index: 10;
     }
     section {
       background: rgba(255, 255, 255, 0.35);
@@ -378,7 +358,7 @@
       position: fixed;
       right: 20px;
       bottom: 20px;
-      z-index: 1000;
+      z-index: 400;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -428,7 +408,7 @@
 </head>
 <body>
 
-  <!-- 空の天体・雲・星・雨雪レイヤー -->
+  <!-- 空の天体・雲・星レイヤー -->
   <div id="sky-objects" class="sky-objects">
     <div id="stars-layer" class="stars-layer"></div>
     <div id="sun" class="celestial-body sun"></div>
@@ -440,8 +420,10 @@
       <div class="cloud cloud-4 extra-cloud"></div>
       <div class="cloud cloud-5 extra-cloud"></div>
     </div>
-    <div id="precipitation-layer" class="precipitation-layer"></div>
   </div>
+
+  <!-- 雨粒・水しぶき・雪の当たり判定アニメーション用キャンバス -->
+  <canvas id="weather-canvas"></canvas>
 
   <header>
     <svg class="header-flag-bg" viewBox="0 0 3000 300" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -459,7 +441,7 @@
 
   <main>
     <!-- チャンネル紹介セクション -->
-    <section>
+    <section class="rain-collider">
       <h2>🎬 チャンネル紹介</h2>
       <p>だいたいポーランドボールの動画を投稿してるよ</p>
 
@@ -472,7 +454,7 @@
     </section>
 
     <!-- 最新動画セクション -->
-    <section>
+    <section class="rain-collider">
       <h2>📺 最新動画</h2>
       <p id="latest-video-title" style="font-weight: bold;">最新動画を読み込み中...</p>
       <div id="latest-video-container"></div>
@@ -552,7 +534,7 @@
   </div>
 
   <script>
-    // ▼ 1. YouTube最新動画の自動取得（チャンネルID設定済み） ▼
+    // ▼ 1. YouTube最新動画の自動取得 ▼
     const CHANNEL_ID = "UCAuFFF21s6vqu8D0LLj8SpQ";
 
     async function loadLatestVideo() {
@@ -603,7 +585,158 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 時間＆天気システム ▼
+    // ▼ 3. 雨（当たり判定＆水しぶき）＆雪のキャンバスシステム ▼
+    const weatherCanvas = document.getElementById("weather-canvas");
+    const ctx = weatherCanvas.getContext("2d");
+    let raindrops = [];
+    let splashes = [];
+    let snowflakes = [];
+
+    function resizeWeatherCanvas() {
+      weatherCanvas.width = window.innerWidth;
+      weatherCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeWeatherCanvas);
+    resizeWeatherCanvas();
+
+    // 水しぶき（弾ける粒）を発生させる関数
+    function createSplash(x, y) {
+      const count = 3 + Math.floor(Math.random() * 3); // 3〜5粒弾ける
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * (0.15 + Math.random() * 0.7); // 上向きに扇状に飛ぶ
+        const speed = 1.8 + Math.random() * 2.6;
+        splashes.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0
+        });
+      }
+    }
+
+    function initWeatherParticles(weather) {
+      raindrops = [];
+      splashes = [];
+      snowflakes = [];
+
+      if (weather === "rain") {
+        for (let i = 0; i < 85; i++) {
+          raindrops.push({
+            x: Math.random() * (weatherCanvas.width + 100),
+            y: Math.random() * weatherCanvas.height,
+            len: 14 + Math.random() * 8,
+            vy: 11 + Math.random() * 5,
+            vx: -1.8
+          });
+        }
+      } else if (weather === "snow") {
+        for (let i = 0; i < 55; i++) {
+          snowflakes.push({
+            x: Math.random() * weatherCanvas.width,
+            y: Math.random() * weatherCanvas.height,
+            r: 2.5 + Math.random() * 3,
+            vy: 1.2 + Math.random() * 1.5,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    // 毎フレーム雨・雪・水しぶきを動かして当たり判定するループ
+    function animateWeather() {
+      ctx.clearRect(0, 0, weatherCanvas.width, weatherCanvas.height);
+
+      if (currentWeather === "rain") {
+        // 1. 当たり判定の対象（カード類とポーランドボール）の現在位置を取得
+        const cards = Array.from(document.querySelectorAll(".rain-collider")).map(el => el.getBoundingClientRect());
+        const ballRect = document.getElementById("polandball-box").getBoundingClientRect();
+        const ballCenterX = ballRect.left + ballRect.width / 2;
+        const ballCenterY = ballRect.top + ballRect.height * 0.54;
+        const ballRadius = ballRect.width * 0.44;
+
+        ctx.strokeStyle = "rgba(215, 240, 255, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+
+        for (let d of raindrops) {
+          const prevY = d.y;
+          d.x += d.vx;
+          d.y += d.vy;
+
+          let hit = false;
+
+          // ポーランドボール（円形）との当たり判定
+          const distToBall = Math.hypot(d.x - ballCenterX, d.y - ballCenterY);
+          if (distToBall <= ballRadius && d.y <= ballCenterY + 5) {
+            createSplash(d.x, d.y);
+            hit = true;
+          }
+
+          // カード（上辺）との当たり判定（上から落ちてきて上辺を通過したとき）
+          if (!hit) {
+            for (let rect of cards) {
+              if (d.x >= rect.left + 6 && d.x <= rect.right - 6 && prevY <= rect.top + 4 && d.y >= rect.top) {
+                createSplash(d.x, rect.top);
+                hit = true;
+                break;
+              }
+            }
+          }
+
+          // 当たったか画面下に出たら上から再スタート
+          if (hit || d.y > weatherCanvas.height) {
+            d.x = Math.random() * (weatherCanvas.width + 120);
+            d.y = -20 - Math.random() * 60;
+          }
+
+          // 雨粒を描画
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - d.vx * 1.2, d.y - d.len);
+          ctx.stroke();
+        }
+
+        // 2. 弾けた水しぶきを描画・更新
+        for (let i = splashes.length - 1; i >= 0; i--) {
+          const s = splashes[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.25; // 重力で下に落ちる
+          s.life -= 0.055;
+
+          if (s.life <= 0) {
+            splashes.splice(i, 1);
+            continue;
+          }
+
+          ctx.fillStyle = `rgba(225, 245, 255, ${s.life.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (currentWeather === "snow") {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        for (let f of snowflakes) {
+          f.y += f.vy;
+          f.phase += 0.03;
+          f.x += Math.sin(f.phase) * 0.8;
+
+          if (f.y > weatherCanvas.height + 10) {
+            f.y = -10;
+            f.x = Math.random() * weatherCanvas.width;
+          }
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      requestAnimationFrame(animateWeather);
+    }
+
+    // ▼ 4. 時間＆天気システム ▼
     let customHour = null;
     let currentWeather = "clear";
     let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
@@ -615,7 +748,6 @@
     const sunEl = document.getElementById("sun");
     const moonEl = document.getElementById("moon");
     const cloudsLayer = document.getElementById("clouds-layer");
-    const precipLayer = document.getElementById("precipitation-layer");
 
     const skyKeys = [
       { hour: 0,  top: [8, 12, 26],    bottom: [32, 46, 82] },
@@ -650,39 +782,13 @@
       return `rgb(${r}, ${g}, ${b})`;
     }
 
-    function renderPrecipitation(weather) {
-      precipLayer.innerHTML = "";
-      if (weather === "rain") {
-        for (let i = 0; i < 65; i++) {
-          const drop = document.createElement("div");
-          drop.className = "raindrop";
-          drop.style.left = `${(Math.random() * 105).toFixed(1)}%`;
-          drop.style.animationDuration = `${(Math.random() * 0.4 + 0.55).toFixed(2)}s`;
-          drop.style.animationDelay = `${(-Math.random() * 2).toFixed(2)}s`;
-          precipLayer.appendChild(drop);
-        }
-      } else if (weather === "snow") {
-        for (let i = 0; i < 45; i++) {
-          const flake = document.createElement("div");
-          flake.className = "snowflake";
-          const size = (Math.random() * 5 + 4).toFixed(1);
-          flake.style.width = `${size}px`;
-          flake.style.height = `${size}px`;
-          flake.style.left = `${(Math.random() * 100).toFixed(1)}%`;
-          flake.style.animationDuration = `${(Math.random() * 3 + 3.5).toFixed(2)}s`;
-          flake.style.animationDelay = `${(-Math.random() * 5).toFixed(2)}s`;
-          precipLayer.appendChild(flake);
-        }
-      }
-    }
-
     function applyWeatherVisuals(weather) {
       currentWeather = weather;
       skyObjects.className = `sky-objects weather-${weather}`;
       document.querySelectorAll(".weather-chip").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.weather === weather);
       });
-      renderPrecipitation(weather);
+      initWeatherParticles(weather);
       updateSkyColor();
     }
 
@@ -808,8 +914,8 @@
       fetchWeatherByCoords(savedCoords.lat, savedCoords.lon, savedCoords.label);
     }
 
-    // 初期表示は東京の天気を取得
     fetchWeatherByCoords(35.68, 139.76, "東京");
+    animateWeather();
 
     timeSlider.addEventListener("input", (e) => {
       customHour = parseFloat(e.target.value);
@@ -828,7 +934,7 @@
     updateSkyColor();
     setInterval(updateSkyColor, 10000);
 
-    // ▼ 4. ポーランドボールの動き ▼
+    // ▼ 5. ポーランドボールの動き ▼
     const speeches = [
       "早くチャンネル登録をするおぶ",
       "我が国固有の領土ってなんだ?",
