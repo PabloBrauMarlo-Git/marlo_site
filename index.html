@@ -260,7 +260,7 @@
     <div id="settings-panel" class="settings-panel">
       <h3>⏰ 空の時間設定</h3>
       <p id="time-display" style="font-weight: bold; font-size: 0.9rem;">現在: リアルタイム</p>
-      <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="0.5" value="12">
+      <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="0.2" value="12">
       <button class="reset-time-btn" onclick="resetToRealtime()">リアルタイムに戻す</button>
     </div>
     <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
@@ -311,16 +311,31 @@
   </div>
 
   <script>
-    // ▼ 0時＝黒、12時＝水色のグラデーション＆設定切り替え ▼
-    let customHour = null; // null のときはリアルタイム、数字が入ると手動設定
+    let customHour = null;
 
     const timeSlider = document.getElementById("time-slider");
     const timeDisplay = document.getElementById("time-display");
+
+    // ▼ 時間ごとの空のキーフレーム（上側の色 と 下側の薄い色） ▼
+    const skyKeys = [
+      { hour: 0,  top: [8, 12, 26],    bottom: [32, 46, 82] },    // 0時: 夜（上は深い紺黒、下は少し明るい夜空）
+      { hour: 6,  top: [255, 118, 56], bottom: [255, 214, 153] }, // 6時: 朝焼け（上はオレンジ、下は薄い山吹色）
+      { hour: 12, top: [56, 163, 255], bottom: [195, 236, 255] }, // 12時: 昼（上は水色、下は白に近い薄い水色）
+      { hour: 18, top: [255, 108, 45], bottom: [255, 206, 140] }, // 18時: 夕焼け（上は鮮やかなオレンジ、下は薄いオレンジ）
+      { hour: 24, top: [8, 12, 26],    bottom: [32, 46, 82] }     // 24時: 夜に戻る
+    ];
 
     function formatTimeText(hoursFloat) {
       const h = Math.floor(hoursFloat) % 24;
       const m = Math.round((hoursFloat - Math.floor(hoursFloat)) * 60);
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function mixColor(rgb1, rgb2, t) {
+      const r = Math.round(rgb1[0] + (rgb2[0] - rgb1[0]) * t);
+      const g = Math.round(rgb1[1] + (rgb2[1] - rgb1[1]) * t);
+      const b = Math.round(rgb1[2] + (rgb2[2] - rgb1[2]) * t);
+      return `rgb(${r}, ${g}, ${b})`;
     }
 
     function updateSkyColor() {
@@ -335,42 +350,43 @@
         timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
       }
 
-      // 0時(24時)なら 0.0、12時なら 1.0 になる明るさ割合
-      const brightness = 1 - Math.abs(hours - 12) / 12;
-
-      function mixColor(nightRGB, dayRGB, t) {
-        const r = Math.round(nightRGB[0] + (dayRGB[0] - nightRGB[0]) * t);
-        const g = Math.round(nightRGB[1] + (dayRGB[1] - nightRGB[1]) * t);
-        const b = Math.round(nightRGB[2] + (dayRGB[2] - nightRGB[2]) * t);
-        return `rgb(${r}, ${g}, ${b})`;
+      // 今の時間が skyKeys のどの区間にいるか探す
+      let startKey = skyKeys[0];
+      let endKey = skyKeys[skyKeys.length - 1];
+      for (let i = 0; i < skyKeys.length - 1; i++) {
+        if (hours >= skyKeys[i].hour && hours <= skyKeys[i + 1].hour) {
+          startKey = skyKeys[i];
+          endKey = skyKeys[i + 1];
+          break;
+        }
       }
 
-      const topColor = mixColor([5, 8, 15], [79, 172, 254], brightness);
-      const bottomColor = mixColor([18, 25, 45], [161, 224, 255], brightness);
+      // 区間の中での進行割合 (0.0 〜 1.0) を計算
+      const span = endKey.hour - startKey.hour;
+      const t = span === 0 ? 0 : (hours - startKey.hour) / span;
+
+      const topColor = mixColor(startKey.top, endKey.top, t);
+      const bottomColor = mixColor(startKey.bottom, endKey.bottom, t);
 
       document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
     }
 
-    // スライダーを動かしたとき
     timeSlider.addEventListener("input", (e) => {
       customHour = parseFloat(e.target.value);
       updateSkyColor();
     });
 
-    // 「リアルタイムに戻す」ボタンを押したとき
     function resetToRealtime() {
       customHour = null;
       updateSkyColor();
     }
 
-    // 設定パネルの開閉
     function toggleSettings() {
       document.getElementById("settings-panel").classList.toggle("open");
     }
 
     updateSkyColor();
     setInterval(updateSkyColor, 10000);
-    // ▲ ここまで ▲
 
     const speeches = [
       "早くチャンネル登録をするおぶ",
