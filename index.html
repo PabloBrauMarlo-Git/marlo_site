@@ -18,6 +18,169 @@
       min-height: 120vh;
     }
 
+    /* ▼ 空の天体（星・太陽・月・雲）レイヤー ▼ */
+    .sky-objects {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* 星のコンテナ（夜だけ表示） */
+    .stars-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 65%;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .star {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #fff;
+      animation: twinkle 2.5s infinite ease-in-out alternate;
+    }
+    @keyframes twinkle {
+      0% { opacity: 0.25; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* 太陽と月 */
+    .celestial-body {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s ease;
+    }
+    .sun {
+      background: radial-gradient(circle at 35% 35%, #fff7b2, #ffd000 60%, #ff9900);
+      box-shadow: 0 0 35px rgba(255, 220, 50, 0.85), 0 0 70px rgba(255, 180, 0, 0.45);
+    }
+    .moon {
+      width: 62px;
+      height: 62px;
+      background: radial-gradient(circle at 30% 30%, #fffdf0, #f4e89b 70%, #d8c86c);
+      box-shadow: 0 0 25px rgba(255, 250, 200, 0.7);
+    }
+    /* 月のクレーター模様 */
+    .moon::before, .moon::after {
+      content: "";
+      position: absolute;
+      background: rgba(180, 165, 95, 0.35);
+      border-radius: 50%;
+    }
+    .moon::before {
+      width: 14px;
+      height: 14px;
+      top: 14px;
+      left: 16px;
+    }
+    .moon::after {
+      width: 9px;
+      height: 9px;
+      top: 34px;
+      left: 28px;
+    }
+
+    /* 雲 */
+    .clouds-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transition: opacity 0.5s ease, filter 0.5s ease;
+    }
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 50px;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.06);
+      animation: drift linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    /* 雲1 */
+    .cloud-1 {
+      width: 130px;
+      height: 42px;
+      top: 18%;
+      animation-duration: 55s;
+      animation-delay: -10s;
+    }
+    .cloud-1::before {
+      width: 62px;
+      height: 62px;
+      top: -30px;
+      left: 20px;
+    }
+    .cloud-1::after {
+      width: 46px;
+      height: 46px;
+      top: -20px;
+      left: 65px;
+    }
+    /* 雲2 */
+    .cloud-2 {
+      width: 100px;
+      height: 32px;
+      top: 32%;
+      opacity: 0.78;
+      animation-duration: 75s;
+      animation-delay: -40s;
+    }
+    .cloud-2::before {
+      width: 48px;
+      height: 48px;
+      top: -22px;
+      left: 15px;
+    }
+    .cloud-2::after {
+      width: 36px;
+      height: 36px;
+      top: -15px;
+      left: 50px;
+    }
+    /* 雲3 */
+    .cloud-3 {
+      width: 150px;
+      height: 46px;
+      top: 46%;
+      opacity: 0.65;
+      animation-duration: 90s;
+      animation-delay: -25s;
+    }
+    .cloud-3::before {
+      width: 70px;
+      height: 70px;
+      top: -34px;
+      left: 24px;
+    }
+    .cloud-3::after {
+      width: 52px;
+      height: 52px;
+      top: -22px;
+      left: 78px;
+    }
+    @keyframes drift {
+      from { transform: translateX(-200px); }
+      to { transform: translateX(calc(100vw + 200px)); }
+    }
+    /* ▲ 空の天体レイヤーここまで ▲ */
+
     /* ヘッダー */
     header {
       position: relative;
@@ -29,7 +192,6 @@
       background-color: #b21f2d;
     }
 
-    /* 背景の国旗SVG */
     .header-flag-bg {
       position: absolute;
       top: 0;
@@ -59,7 +221,7 @@
       padding: 0 20px;
     }
     section {
-      background: #fff;
+      background: rgba(255, 255, 255, 0.95);
       padding: 30px;
       margin-bottom: 30px;
       border: 3px solid #222;
@@ -223,6 +385,18 @@
 </head>
 <body>
 
+  <!-- 空の天体・雲・星レイヤー -->
+  <div class="sky-objects">
+    <div id="stars-layer" class="stars-layer"></div>
+    <div id="sun" class="celestial-body sun"></div>
+    <div id="moon" class="celestial-body moon"></div>
+    <div id="clouds-layer" class="clouds-layer">
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+      <div class="cloud cloud-3"></div>
+    </div>
+  </div>
+
   <header>
     <svg class="header-flag-bg" viewBox="0 0 3000 300" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
       <rect x="120" y="0" width="2880" height="300" fill="#b21f2d"/>
@@ -311,18 +485,33 @@
   </div>
 
   <script>
-    let customHour = null;
+    // ▼ 星をランダムに45個生成する（Scratchの「クローンを作る」と同じ！） ▼
+    const starsLayer = document.getElementById("stars-layer");
+    for (let i = 0; i < 45; i++) {
+      const star = document.createElement("div");
+      star.className = "star";
+      const size = (Math.random() * 2.5 + 1.5).toFixed(1);
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      star.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+      star.style.top = `${(Math.random() * 100).toFixed(1)}%`;
+      star.style.animationDelay = `${(Math.random() * 3).toFixed(2)}s`;
+      starsLayer.appendChild(star);
+    }
 
+    let customHour = null;
     const timeSlider = document.getElementById("time-slider");
     const timeDisplay = document.getElementById("time-display");
+    const sunEl = document.getElementById("sun");
+    const moonEl = document.getElementById("moon");
+    const cloudsLayer = document.getElementById("clouds-layer");
 
-    // ▼ 時間ごとの空のキーフレーム（上側の色 と 下側の薄い色） ▼
     const skyKeys = [
-      { hour: 0,  top: [8, 12, 26],    bottom: [32, 46, 82] },    // 0時: 夜（上は深い紺黒、下は少し明るい夜空）
-      { hour: 6,  top: [255, 118, 56], bottom: [255, 214, 153] }, // 6時: 朝焼け（上はオレンジ、下は薄い山吹色）
-      { hour: 12, top: [56, 163, 255], bottom: [195, 236, 255] }, // 12時: 昼（上は水色、下は白に近い薄い水色）
-      { hour: 18, top: [255, 108, 45], bottom: [255, 206, 140] }, // 18時: 夕焼け（上は鮮やかなオレンジ、下は薄いオレンジ）
-      { hour: 24, top: [8, 12, 26],    bottom: [32, 46, 82] }     // 24時: 夜に戻る
+      { hour: 0,  top: [8, 12, 26],    bottom: [32, 46, 82] },
+      { hour: 6,  top: [255, 118, 56], bottom: [255, 214, 153] },
+      { hour: 12, top: [56, 163, 255], bottom: [195, 236, 255] },
+      { hour: 18, top: [255, 108, 45], bottom: [255, 206, 140] },
+      { hour: 24, top: [8, 12, 26],    bottom: [32, 46, 82] }
     ];
 
     function formatTimeText(hoursFloat) {
@@ -350,7 +539,7 @@
         timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
       }
 
-      // 今の時間が skyKeys のどの区間にいるか探す
+      // 1. 空のグラデーション計算
       let startKey = skyKeys[0];
       let endKey = skyKeys[skyKeys.length - 1];
       for (let i = 0; i < skyKeys.length - 1; i++) {
@@ -360,15 +549,55 @@
           break;
         }
       }
-
-      // 区間の中での進行割合 (0.0 〜 1.0) を計算
       const span = endKey.hour - startKey.hour;
       const t = span === 0 ? 0 : (hours - startKey.hour) / span;
-
       const topColor = mixColor(startKey.top, endKey.top, t);
       const bottomColor = mixColor(startKey.bottom, endKey.bottom, t);
-
       document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
+
+      // 2. 太陽の位置（6時〜18時の間に空をアーチ状に横切る）
+      if (hours >= 5.5 && hours <= 18.5) {
+        const sunProgress = (hours - 5.5) / 13; // 0.0(日の出) 〜 1.0(日の入り)
+        const sunX = 10 + sunProgress * 80; // 左10% → 右90%
+        const sunY = 78 - Math.sin(sunProgress * Math.PI) * 58; // 下78% → 頂点20% → 下78%
+        sunEl.style.left = `${sunX}%`;
+        sunEl.style.top = `${sunY}%`;
+        sunEl.style.opacity = Math.min(1, Math.sin(sunProgress * Math.PI) * 4);
+      } else {
+        sunEl.style.opacity = 0;
+      }
+
+      // 3. 月の位置（18時〜翌6時の間に空をアーチ状に横切る）
+      const nightHours = hours >= 18 ? hours - 18 : hours + 6; // 18時=0, 0時=6, 6時=12
+      if (nightHours >= -0.5 && nightHours <= 12.5) {
+        const moonProgress = (nightHours + 0.5) / 13;
+        const moonX = 10 + moonProgress * 80;
+        const moonY = 78 - Math.sin(moonProgress * Math.PI) * 58;
+        moonEl.style.left = `${moonX}%`;
+        moonEl.style.top = `${moonY}%`;
+        moonEl.style.opacity = Math.min(1, Math.sin(moonProgress * Math.PI) * 4);
+      } else {
+        moonEl.style.opacity = 0;
+      }
+
+      // 4. 星の表示（夜18時〜翌6時だけキラキラ表示）
+      if (hours >= 18.5 || hours <= 5.5) {
+        starsLayer.style.opacity = 1;
+        cloudsLayer.style.filter = "brightness(0.45)";
+        cloudsLayer.style.opacity = 0.45;
+      } else if (hours > 17.5 && hours < 18.5) {
+        starsLayer.style.opacity = hours - 17.5;
+        cloudsLayer.style.filter = "brightness(0.85)";
+        cloudsLayer.style.opacity = 0.8;
+      } else if (hours > 5.5 && hours < 6.5) {
+        starsLayer.style.opacity = 6.5 - hours;
+        cloudsLayer.style.filter = "brightness(0.85)";
+        cloudsLayer.style.opacity = 0.8;
+      } else {
+        starsLayer.style.opacity = 0;
+        cloudsLayer.style.filter = "brightness(1)";
+        cloudsLayer.style.opacity = 1;
+      }
     }
 
     timeSlider.addEventListener("input", (e) => {
