@@ -30,7 +30,7 @@
       overflow: hidden;
     }
 
-    /* 雨・雪・水しぶき用のキャンバス（カードやキャラの手前で弾けるように z-index を調整） */
+    /* 雨・雪・積雪用のキャンバス */
     #weather-canvas {
       position: fixed;
       top: 0;
@@ -422,7 +422,7 @@
     </div>
   </div>
 
-  <!-- 雨粒・水しぶき・雪の当たり判定アニメーション用キャンバス -->
+  <!-- 雨粒・水しぶき・雪・積雪アニメーション用キャンバス -->
   <canvas id="weather-canvas"></canvas>
 
   <header>
@@ -441,7 +441,7 @@
 
   <main>
     <!-- チャンネル紹介セクション -->
-    <section class="rain-collider">
+    <section class="weather-collider">
       <h2>🎬 チャンネル紹介</h2>
       <p>だいたいポーランドボールの動画を投稿してるよ</p>
 
@@ -454,7 +454,7 @@
     </section>
 
     <!-- 最新動画セクション -->
-    <section class="rain-collider">
+    <section class="weather-collider">
       <h2>📺 最新動画</h2>
       <p id="latest-video-title" style="font-weight: bold;">最新動画を読み込み中...</p>
       <div id="latest-video-container"></div>
@@ -585,12 +585,13 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 雨（当たり判定＆水しぶき）＆雪のキャンバスシステム ▼
+    // ▼ 3. 雨（水しぶき）＆雪（積もって2秒で溶ける）のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
     let raindrops = [];
     let splashes = [];
     let snowflakes = [];
+    let settledSnow = []; // 積もった雪のリスト
 
     function resizeWeatherCanvas() {
       weatherCanvas.width = window.innerWidth;
@@ -599,11 +600,10 @@
     window.addEventListener("resize", resizeWeatherCanvas);
     resizeWeatherCanvas();
 
-    // 水しぶき（弾ける粒）を発生させる関数
     function createSplash(x, y) {
-      const count = 3 + Math.floor(Math.random() * 3); // 3〜5粒弾ける
+      const count = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < count; i++) {
-        const angle = -Math.PI * (0.15 + Math.random() * 0.7); // 上向きに扇状に飛ぶ
+        const angle = -Math.PI * (0.15 + Math.random() * 0.7);
         const speed = 1.8 + Math.random() * 2.6;
         splashes.push({
           x: x,
@@ -619,6 +619,7 @@
       raindrops = [];
       splashes = [];
       snowflakes = [];
+      settledSnow = [];
 
       if (weather === "rain") {
         for (let i = 0; i < 85; i++) {
@@ -631,30 +632,32 @@
           });
         }
       } else if (weather === "snow") {
-        for (let i = 0; i < 55; i++) {
+        for (let i = 0; i < 65; i++) {
           snowflakes.push({
             x: Math.random() * weatherCanvas.width,
             y: Math.random() * weatherCanvas.height,
-            r: 2.5 + Math.random() * 3,
-            vy: 1.2 + Math.random() * 1.5,
+            r: 2.8 + Math.random() * 3.2,
+            vy: 1.3 + Math.random() * 1.6,
             phase: Math.random() * Math.PI * 2
           });
         }
       }
     }
 
-    // 毎フレーム雨・雪・水しぶきを動かして当たり判定するループ
     function animateWeather() {
       ctx.clearRect(0, 0, weatherCanvas.width, weatherCanvas.height);
 
-      if (currentWeather === "rain") {
-        // 1. 当たり判定の対象（カード類とポーランドボール）の現在位置を取得
-        const cards = Array.from(document.querySelectorAll(".rain-collider")).map(el => el.getBoundingClientRect());
-        const ballRect = document.getElementById("polandball-box").getBoundingClientRect();
-        const ballCenterX = ballRect.left + ballRect.width / 2;
-        const ballCenterY = ballRect.top + ballRect.height * 0.54;
-        const ballRadius = ballRect.width * 0.44;
+      // 当たり判定の対象（カード類とポーランドボール）の現在位置を取得
+      const cards = Array.from(document.querySelectorAll(".weather-collider")).map((el, idx) => ({
+        id: idx,
+        rect: el.getBoundingClientRect()
+      }));
+      const ballRect = document.getElementById("polandball-box").getBoundingClientRect();
+      const ballCenterX = ballRect.left + ballRect.width / 2;
+      const ballCenterY = ballRect.top + ballRect.height * 0.54;
+      const ballRadius = ballRect.width * 0.44;
 
+      if (currentWeather === "rain") {
         ctx.strokeStyle = "rgba(215, 240, 255, 0.85)";
         ctx.lineWidth = 2;
         ctx.lineCap = "round";
@@ -666,16 +669,15 @@
 
           let hit = false;
 
-          // ポーランドボール（円形）との当たり判定
           const distToBall = Math.hypot(d.x - ballCenterX, d.y - ballCenterY);
           if (distToBall <= ballRadius && d.y <= ballCenterY + 5) {
             createSplash(d.x, d.y);
             hit = true;
           }
 
-          // カード（上辺）との当たり判定（上から落ちてきて上辺を通過したとき）
           if (!hit) {
-            for (let rect of cards) {
+            for (let card of cards) {
+              const rect = card.rect;
               if (d.x >= rect.left + 6 && d.x <= rect.right - 6 && prevY <= rect.top + 4 && d.y >= rect.top) {
                 createSplash(d.x, rect.top);
                 hit = true;
@@ -684,25 +686,22 @@
             }
           }
 
-          // 当たったか画面下に出たら上から再スタート
           if (hit || d.y > weatherCanvas.height) {
             d.x = Math.random() * (weatherCanvas.width + 120);
             d.y = -20 - Math.random() * 60;
           }
 
-          // 雨粒を描画
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(d.x - d.vx * 1.2, d.y - d.len);
           ctx.stroke();
         }
 
-        // 2. 弾けた水しぶきを描画・更新
         for (let i = splashes.length - 1; i >= 0; i--) {
           const s = splashes[i];
           s.x += s.vx;
           s.y += s.vy;
-          s.vy += 0.25; // 重力で下に落ちる
+          s.vy += 0.25;
           s.life -= 0.055;
 
           if (s.life <= 0) {
@@ -716,19 +715,91 @@
           ctx.fill();
         }
       } else if (currentWeather === "snow") {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        const now = performance.now();
+
+        // 1. 降ってくる雪の更新と着地判定
         for (let f of snowflakes) {
+          const prevY = f.y;
           f.y += f.vy;
           f.phase += 0.03;
           f.x += Math.sin(f.phase) * 0.8;
 
-          if (f.y > weatherCanvas.height + 10) {
-            f.y = -10;
+          let landed = false;
+
+          // ポーランドボールの上半分に着地したか
+          const distToBall = Math.hypot(f.x - ballCenterX, f.y - ballCenterY);
+          if (distToBall <= ballRadius && f.y <= ballCenterY - 4) {
+            settledSnow.push({
+              target: "ball",
+              offsetX: f.x - ballCenterX,
+              offsetY: f.y - ballCenterY,
+              r: f.r + 1.2,
+              born: now
+            });
+            landed = true;
+          }
+
+          // カードの上辺に着地したか
+          if (!landed) {
+            for (let card of cards) {
+              const rect = card.rect;
+              if (f.x >= rect.left + 8 && f.x <= rect.right - 8 && prevY <= rect.top + 3 && f.y >= rect.top) {
+                settledSnow.push({
+                  target: "card",
+                  cardId: card.id,
+                  offsetX: f.x - rect.left,
+                  r: f.r + 1.4,
+                  born: now
+                });
+                landed = true;
+                break;
+              }
+            }
+          }
+
+          // 着地したか画面下に落ちたら上から再スタート
+          if (landed || f.y > weatherCanvas.height + 10) {
+            f.y = -10 - Math.random() * 40;
             f.x = Math.random() * weatherCanvas.width;
           }
 
+          // 降っている途中の雪を描画
+          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. 積もった雪の描画と「2秒（2000ms）かけて溶ける」処理
+        const meltDuration = 2000;
+        for (let i = settledSnow.length - 1; i >= 0; i--) {
+          const s = settledSnow[i];
+          const age = now - s.born;
+
+          if (age >= meltDuration) {
+            settledSnow.splice(i, 1);
+            continue;
+          }
+
+          // 残り寿命の割合（1.0 → 0.0）
+          const lifeRatio = 1 - (age / meltDuration);
+          const currentRadius = s.r * (0.25 + 0.75 * lifeRatio);
+
+          let drawX = 0;
+          let drawY = 0;
+          if (s.target === "ball") {
+            drawX = ballCenterX + s.offsetX;
+            drawY = ballCenterY + s.offsetY;
+          } else if (cards[s.cardId]) {
+            const rect = cards[s.cardId].rect;
+            drawX = rect.left + s.offsetX;
+            drawY = rect.top;
+          }
+
+          // 積もった雪は少し平べったい楕円で描画して「積もった感」を出す
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.95 * lifeRatio).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(drawX, drawY, currentRadius * 1.35, currentRadius * 0.75, 0, 0, Math.PI * 2);
           ctx.fill();
         }
       }
