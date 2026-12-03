@@ -594,7 +594,7 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 雨（水しぶき）＆雪（積もって10秒で溶ける・上限350粒）のキャンバスシステム ▼
+    // ▼ 3. 雨（水しぶき）＆雪（積もって10秒で溶ける・上限450粒）のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
     let raindrops = [];
@@ -603,7 +603,7 @@
     let settledSnow = [];
     let weatherEffectsEnabled = true; // エフェクトON/OFFフラグ
 
-    const MAX_SETTLED_SNOW = 350; // 積雪の最大上限数
+    const MAX_SETTLED_SNOW =450; // 積雪の最大上限数
     const SNOW_MELT_DURATION = 10000; // 10秒（10000ms）で溶ける
 
     function resizeWeatherCanvas() {
