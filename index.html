@@ -599,17 +599,18 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 雨（水しぶき）＆雪（積もって10秒で溶ける・上限450粒）のキャンバスシステム ▼
+    // ▼ 3. 雨（水しぶき）＆雪（積もって15秒で溶ける・上限450粒・ジャンプで飛び散る）のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
     let raindrops = [];
     let splashes = [];
     let snowflakes = [];
     let settledSnow = [];
-    let weatherEffectsEnabled = true; // エフェクトON/OFFフラグ
+    let flungSnow = [];
+    let weatherEffectsEnabled = true;
 
-    const MAX_SETTLED_SNOW =450; // 積雪の最大上限数
-    const SNOW_MELT_DURATION = 15000; // 15秒（10000ms）で溶ける
+    const MAX_SETTLED_SNOW = 450;
+    const SNOW_MELT_DURATION = 15000;
 
     function resizeWeatherCanvas() {
       weatherCanvas.width = window.innerWidth;
@@ -635,7 +636,7 @@
 
     function addSettledSnow(snowObj) {
       if (settledSnow.length >= MAX_SETTLED_SNOW) {
-        settledSnow.shift(); // 上限を超えたら一番古い雪を削除
+        settledSnow.shift();
       }
       settledSnow.push(snowObj);
     }
@@ -645,6 +646,7 @@
       splashes = [];
       snowflakes = [];
       settledSnow = [];
+      flungSnow = [];
 
       if (weather === "rain") {
         for (let i = 0; i < 85; i++) {
@@ -672,7 +674,6 @@
     function animateWeather() {
       ctx.clearRect(0, 0, weatherCanvas.width, weatherCanvas.height);
 
-      // エフェクトOFFのときは描画・計算をスキップして軽くする
       if (!weatherEffectsEnabled) {
         requestAnimationFrame(animateWeather);
         return;
@@ -823,6 +824,25 @@
           ctx.ellipse(drawX, drawY, currentRadius * 1.35, currentRadius * 0.75, 0, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // 飛び散った雪のアニメーション
+        for (let i = flungSnow.length - 1; i >= 0; i--) {
+          const fs = flungSnow[i];
+          fs.x += fs.vx;
+          fs.y += fs.vy;
+          fs.vy += 0.28;
+          fs.life -= 0.035;
+
+          if (fs.life <= 0) {
+            flungSnow.splice(i, 1);
+            continue;
+          }
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${fs.life.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(fs.x, fs.y, fs.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       requestAnimationFrame(animateWeather);
@@ -845,6 +865,7 @@
         splashes = [];
         snowflakes = [];
         settledSnow = [];
+        flungSnow = [];
       }
     }
 
@@ -1072,6 +1093,29 @@
           element.classList.add("jump-anim");
         });
       });
+
+      // 頭に乗っている雪をふわっと吹き飛ばす！
+      const ballRect = element.getBoundingClientRect();
+      const ballCenterX = ballRect.left + ballRect.width / 2;
+      const ballCenterY = ballRect.top + ballRect.height * 0.54;
+
+      for (let i = settledSnow.length - 1; i >= 0; i--) {
+        if (settledSnow[i].target === "ball") {
+          const s = settledSnow[i];
+          const startX = ballCenterX + s.offsetX;
+          const startY = ballCenterY + s.offsetY;
+          const pushDir = s.offsetX >= 0 ? 1 : -1;
+          flungSnow.push({
+            x: startX,
+            y: startY,
+            vx: pushDir * (1.5 + Math.random() * 3.5) + (Math.random() - 0.5) * 2,
+            vy: -3.5 - Math.random() * 3.5,
+            r: s.r * 0.9,
+            life: 1.0
+          });
+          settledSnow.splice(i, 1);
+        }
+      }
 
       const randomEye = Math.random() < 0.5 ? "click1" : "click2";
       setEyeExpression(randomEye);
