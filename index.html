@@ -14,7 +14,7 @@
       font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
       line-height: 1.6;
       color: #222;
-      background-color: #f0f2f5;
+      background-color: #87ceeb;
       min-height: 120vh;
     }
 
@@ -100,6 +100,68 @@
       box-shadow: 0px 0px 0px #222;
     }
 
+    /* 左下の設定ボタン＆パネル */
+    .settings-wrapper {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 1000;
+    }
+    .settings-btn {
+      background: #fff;
+      color: #222;
+      font-weight: bold;
+      font-size: 0.95rem;
+      padding: 10px 16px;
+      border: 3px solid #222;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0px #222;
+      cursor: pointer;
+      user-select: none;
+    }
+    .settings-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #222;
+    }
+    .settings-panel {
+      display: none;
+      background: #fff;
+      border: 3px solid #222;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 10px;
+      width: 250px;
+      box-shadow: 4px 4px 0px #222;
+    }
+    .settings-panel.open {
+      display: block;
+    }
+    .settings-panel h3 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+    .time-slider {
+      width: 100%;
+      margin: 8px 0;
+      cursor: pointer;
+    }
+    .reset-time-btn {
+      width: 100%;
+      background: #4facfe;
+      color: #fff;
+      font-weight: bold;
+      border: 2px solid #222;
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-top: 8px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0px #222;
+    }
+    .reset-time-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px #222;
+    }
+
     /* 右下に固定されてスクロールについてくるマスコット */
     .floating-mascot {
       position: fixed;
@@ -155,25 +217,20 @@
       text-align: center;
       padding: 20px;
       font-weight: bold;
+      text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
     }
   </style>
 </head>
 <body>
 
   <header>
-    <!-- 左端に本来の比率の国旗を配置し、赤地と横棒を右端まで伸ばすSVG -->
     <svg class="header-flag-bg" viewBox="0 0 3000 300" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <!-- 右端まで伸びる赤地 -->
       <rect x="120" y="0" width="2880" height="300" fill="#b21f2d"/>
-      <!-- 紺色の縁取り十字 -->
       <rect x="120" y="120" width="2880" height="72" fill="#00338d"/>
       <rect x="240" y="0" width="72" height="300" fill="#00338d"/>
-      <!-- 白色の十字 -->
       <rect x="120" y="135" width="2880" height="42" fill="#ffffff"/>
       <rect x="255" y="0" width="42" height="300" fill="#ffffff"/>
-      <!-- 左端の紺色縦帯 -->
       <rect x="0" y="0" width="120" height="300" fill="#00338d"/>
-      <!-- 左上の黄色い鉄十字（120×120 の 1:1 比率） -->
       <path d="M 38,0 L 82,0 Q 67,30 67,53 Q 90,53 120,38 L 120,82 Q 90,67 67,67 Q 67,90 82,120 L 38,120 Q 53,90 53,67 Q 30,67 0,82 L 0,38 Q 30,53 53,53 Q 53,30 38,0 Z" fill="#ffcc00"/>
     </svg>
 
@@ -181,7 +238,6 @@
   </header>
 
   <main>
-    <!-- チャンネル紹介セクション -->
     <section>
       <h2>🎬 チャンネル紹介</h2>
       <p>だいたいポーランドボールの動画を投稿してるよ</p>
@@ -199,6 +255,17 @@
     <p>&copy; 2026 まーろ / Pablo Brau Marlo</p>
   </footer>
 
+  <!-- 左下の設定ボタン＆パネル -->
+  <div class="settings-wrapper">
+    <div id="settings-panel" class="settings-panel">
+      <h3>⏰ 空の時間設定</h3>
+      <p id="time-display" style="font-weight: bold; font-size: 0.9rem;">現在: リアルタイム</p>
+      <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="0.5" value="12">
+      <button class="reset-time-btn" onclick="resetToRealtime()">リアルタイムに戻す</button>
+    </div>
+    <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
+  </div>
+
   <!-- 右下に常駐するポーランドボール -->
   <div class="floating-mascot">
     <div id="ball-speech" class="speech-bubble"></div>
@@ -206,7 +273,6 @@
       <svg style="width: 100%; height: auto; display: block; overflow: visible;" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0,0,67.31558,61.30494">
         <g transform="translate(-206.34221,-149.34753)">
           <g data-paper-data="{&quot;isPaintingLayer&quot;:true}" fill-rule="nonzero" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" style="mix-blend-mode: normal">
-            <!-- 体 -->
             <g>
               <path d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 32.65778,14.71109 32.65778,32.85814z" fill="#ffffff" stroke="none" stroke-width="0"/>
               <path d="M207.34221,180.91442c0,-16.88163 14.62139,-30.56689 32.65779,-30.56689c17.92992,0 32.48503,13.52416 32.65625,30.26825c-3.04958,0.01122 -65.31404,0.95712 -65.31404,0.29864z" fill="#e70000" stroke="none" stroke-width="0"/>
@@ -215,15 +281,11 @@
               <path d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 32.65778,14.71109 32.65778,32.85814z" fill="none" stroke="#000000" stroke-width="2"/>
             </g>
 
-            <!-- 目グループ全体（カーソルを追いかける） -->
             <g id="ball-eyes" style="transition: transform 0.06s ease-out;">
-              <!-- 1. 普段の目 -->
               <g id="eyes-normal" fill="#ffffff" stroke="#000000" stroke-width="2">
                 <path d="M229.44359,181.68907c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
                 <path d="M268.01057,181.40755c0,4.89083 -3.97025,8.85562 -8.86781,8.85562c-4.89756,0 -8.86781,-3.96479 -8.86781,-8.85562c0,-4.89083 3.97025,-8.85562 8.86781,-8.85562c4.89756,0 8.86781,3.96479 8.86781,8.85562z"/>
               </g>
-
-              <!-- 2. クリック時の目（一つ目：最初は隠しておく） -->
               <g id="eyes-click-1" style="display: none;">
                 <g data-paper-data="{&quot;index&quot;:null}">
                   <path d="M263.18012,184.94265c1.99897,0 3.61946,1.61825 3.61946,3.61449c0,1.99624 -1.62049,3.61449 -3.61946,3.61449c-1.99897,0 -3.61946,-1.61826 -3.61946,-3.61449c0,-1.99624 1.62049,-3.61449 3.61946,-3.61449z" fill="#ff5f5f" stroke="#000000" stroke-width="4"/>
@@ -236,8 +298,6 @@
                   <path d="M220.01947,188.7c0,1.99624 -1.62049,3.61449 -3.61946,3.61449c-1.99898,0 -3.61946,-1.61826 -3.61946,-3.61449c0,-1.99624 1.62049,-3.61449 3.61946,-3.61449c1.99898,0 3.61946,1.61825 3.61946,3.61449z" fill="#ffffff" stroke="none" stroke-width="0"/>
                 </g>
               </g>
-
-              <!-- 3. クリック時の目（二つ目：最初は隠しておく） -->
               <g id="eyes-click-2" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" style="display: none;">
                 <path d="M216.88198,173.35933c0,0 12.24341,5.2848 11.82109,7.74836c-0.43033,2.51023 -14.37949,7.17566 -14.37949,7.17566"/>
                 <path d="M267.22073,188.34014c0,0 -13.94916,-4.66542 -14.37949,-7.17566c-0.42233,-2.46356 11.82109,-7.74836 11.82109,-7.74836" data-paper-data="{&quot;index&quot;:null}"/>
@@ -251,6 +311,67 @@
   </div>
 
   <script>
+    // ▼ 0時＝黒、12時＝水色のグラデーション＆設定切り替え ▼
+    let customHour = null; // null のときはリアルタイム、数字が入ると手動設定
+
+    const timeSlider = document.getElementById("time-slider");
+    const timeDisplay = document.getElementById("time-display");
+
+    function formatTimeText(hoursFloat) {
+      const h = Math.floor(hoursFloat) % 24;
+      const m = Math.round((hoursFloat - Math.floor(hoursFloat)) * 60);
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function updateSkyColor() {
+      let hours;
+      if (customHour === null) {
+        const now = new Date();
+        hours = now.getHours() + now.getMinutes() / 60;
+        timeSlider.value = hours.toFixed(1);
+        timeDisplay.textContent = `現在: リアルタイム (${formatTimeText(hours)})`;
+      } else {
+        hours = customHour;
+        timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
+      }
+
+      // 0時(24時)なら 0.0、12時なら 1.0 になる明るさ割合
+      const brightness = 1 - Math.abs(hours - 12) / 12;
+
+      function mixColor(nightRGB, dayRGB, t) {
+        const r = Math.round(nightRGB[0] + (dayRGB[0] - nightRGB[0]) * t);
+        const g = Math.round(nightRGB[1] + (dayRGB[1] - nightRGB[1]) * t);
+        const b = Math.round(nightRGB[2] + (dayRGB[2] - nightRGB[2]) * t);
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      const topColor = mixColor([5, 8, 15], [79, 172, 254], brightness);
+      const bottomColor = mixColor([18, 25, 45], [161, 224, 255], brightness);
+
+      document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
+    }
+
+    // スライダーを動かしたとき
+    timeSlider.addEventListener("input", (e) => {
+      customHour = parseFloat(e.target.value);
+      updateSkyColor();
+    });
+
+    // 「リアルタイムに戻す」ボタンを押したとき
+    function resetToRealtime() {
+      customHour = null;
+      updateSkyColor();
+    }
+
+    // 設定パネルの開閉
+    function toggleSettings() {
+      document.getElementById("settings-panel").classList.toggle("open");
+    }
+
+    updateSkyColor();
+    setInterval(updateSkyColor, 10000);
+    // ▲ ここまで ▲
+
     const speeches = [
       "早くチャンネル登録をするおぶ",
       "我が国固有の領土ってなんだ?",
@@ -261,7 +382,6 @@
 
     let speechTimer;
 
-    // 目の表示を切り替える関数
     function setEyeExpression(mode) {
       document.getElementById("eyes-normal").style.display = (mode === "normal") ? "inline" : "none";
       document.getElementById("eyes-click-1").style.display = (mode === "click1") ? "inline" : "none";
@@ -276,7 +396,6 @@
         });
       });
 
-      // クリック時に2種類の目のどちらかをランダムで表示！
       const randomEye = Math.random() < 0.5 ? "click1" : "click2";
       setEyeExpression(randomEye);
 
@@ -288,7 +407,6 @@
       clearTimeout(speechTimer);
       speechTimer = setTimeout(() => {
         bubble.classList.remove("show");
-        // 1秒（1000ミリ秒）後に普段の丸い目に戻す
         setEyeExpression("normal");
       }, 1000);
     }
