@@ -18,7 +18,7 @@
       min-height: 120vh;
     }
 
-    /* ▼ 空の天体（星・太陽・月・雲）レイヤー ▼ */
+    /* ▼ 空の天体（星・太陽・月・雲・雨雪）レイヤー ▼ */
     .sky-objects {
       position: fixed;
       top: 0;
@@ -30,7 +30,7 @@
       overflow: hidden;
     }
 
-    /* 星のコンテナ（夜だけ表示） */
+    /* 星のコンテナ */
     .stars-layer {
       position: absolute;
       top: 0;
@@ -57,7 +57,7 @@
       position: absolute;
       border-radius: 50%;
       transform: translate(-50%, -50%);
-      transition: opacity 0.3s ease;
+      transition: opacity 0.4s ease;
     }
     .sun {
       width: 180px;
@@ -71,7 +71,6 @@
       background: radial-gradient(circle at 30% 30%, #fffdf0, #f4e89b 70%, #d8c86c);
       box-shadow: 0 0 55px rgba(255, 250, 200, 0.7);
     }
-    /* 月のクレーター模様 */
     .moon::before, .moon::after {
       content: "";
       position: absolute;
@@ -113,71 +112,69 @@
       background: inherit;
       border-radius: 50%;
     }
-    /* 雲1 */
-    .cloud-1 {
-      width: 130px;
-      height: 42px;
-      top: 18%;
-      animation-duration: 55s;
-      animation-delay: -10s;
-    }
-    .cloud-1::before {
-      width: 62px;
-      height: 62px;
-      top: -30px;
-      left: 20px;
-    }
-    .cloud-1::after {
-      width: 46px;
-      height: 46px;
-      top: -20px;
-      left: 65px;
-    }
-    /* 雲2 */
-    .cloud-2 {
-      width: 100px;
-      height: 32px;
-      top: 32%;
-      opacity: 0.78;
-      animation-duration: 75s;
-      animation-delay: -40s;
-    }
-    .cloud-2::before {
-      width: 48px;
-      height: 48px;
-      top: -22px;
-      left: 15px;
-    }
-    .cloud-2::after {
-      width: 36px;
-      height: 36px;
-      top: -15px;
-      left: 50px;
-    }
-    /* 雲3 */
-    .cloud-3 {
-      width: 150px;
-      height: 46px;
-      top: 46%;
-      opacity: 0.65;
-      animation-duration: 90s;
-      animation-delay: -25s;
-    }
-    .cloud-3::before {
-      width: 70px;
-      height: 70px;
-      top: -34px;
-      left: 24px;
-    }
-    .cloud-3::after {
-      width: 52px;
-      height: 52px;
-      top: -22px;
-      left: 78px;
-    }
+    .cloud-1 { width: 130px; height: 42px; top: 18%; animation-duration: 55s; animation-delay: -10s; }
+    .cloud-1::before { width: 62px; height: 62px; top: -30px; left: 20px; }
+    .cloud-1::after { width: 46px; height: 46px; top: -20px; left: 65px; }
+
+    .cloud-2 { width: 100px; height: 32px; top: 32%; opacity: 0.78; animation-duration: 75s; animation-delay: -40s; }
+    .cloud-2::before { width: 48px; height: 48px; top: -22px; left: 15px; }
+    .cloud-2::after { width: 36px; height: 36px; top: -15px; left: 50px; }
+
+    .cloud-3 { width: 150px; height: 46px; top: 46%; opacity: 0.65; animation-duration: 90s; animation-delay: -25s; }
+    .cloud-3::before { width: 70px; height: 70px; top: -34px; left: 24px; }
+    .cloud-3::after { width: 52px; height: 52px; top: -22px; left: 78px; }
+
+    /* くもり・雨・雪のときに増える追加の雲 */
+    .extra-cloud { display: none; }
+    .weather-cloudy .extra-cloud,
+    .weather-rain .extra-cloud,
+    .weather-snow .extra-cloud { display: block; }
+
+    .cloud-4 { width: 170px; height: 50px; top: 12%; animation-duration: 65s; animation-delay: -5s; }
+    .cloud-4::before { width: 75px; height: 75px; top: -35px; left: 25px; }
+    .cloud-4::after { width: 55px; height: 55px; top: -22px; left: 85px; }
+
+    .cloud-5 { width: 140px; height: 44px; top: 26%; animation-duration: 80s; animation-delay: -50s; }
+    .cloud-5::before { width: 65px; height: 65px; top: -30px; left: 20px; }
+    .cloud-5::after { width: 48px; height: 48px; top: -18px; left: 70px; }
+
     @keyframes drift {
-      from { transform: translateX(-200px); }
-      to { transform: translateX(calc(100vw + 200px)); }
+      from { transform: translateX(-220px); }
+      to { transform: translateX(calc(100vw + 220px)); }
+    }
+
+    /* 雨・雪パーティクルレイヤー */
+    .precipitation-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .raindrop {
+      position: absolute;
+      top: -30px;
+      width: 2px;
+      height: 18px;
+      background: rgba(200, 230, 255, 0.75);
+      border-radius: 2px;
+      animation: fall-rain linear infinite;
+    }
+    @keyframes fall-rain {
+      to { transform: translateY(105vh) translateX(-25px); }
+    }
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 5px rgba(255,255,255,0.8);
+      animation: fall-snow linear infinite;
+    }
+    @keyframes fall-snow {
+      0% { transform: translateY(0) translateX(0); }
+      50% { transform: translateY(52vh) translateX(18px); }
+      100% { transform: translateY(105vh) translateX(-10px); }
     }
     /* ▲ 空の天体レイヤーここまで ▲ */
 
@@ -191,7 +188,6 @@
       border-bottom: 4px solid #222;
       background-color: #b21f2d;
     }
-
     .header-flag-bg {
       position: absolute;
       top: 0;
@@ -201,7 +197,6 @@
       z-index: 0;
       pointer-events: none;
     }
-
     header h1 {
       position: relative;
       z-index: 1;
@@ -221,10 +216,9 @@
       padding: 0 20px;
     }
     section {
-      /* 後ろの太陽や月、雲が透ける半透明の白 */
       background: rgba(255, 255, 255, 0.35);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
       padding: 30px;
       margin-bottom: 30px;
       border: 3px solid #222;
@@ -234,16 +228,41 @@
     h2 {
       font-size: 1.4rem;
       margin-bottom: 15px;
+      text-shadow: 0 0 8px rgba(255,255,255,0.85);
+    }
+    section p {
+      text-shadow: 0 0 6px rgba(255,255,255,0.85);
     }
 
     /* チャンネル紹介ボックス */
     .channel-box {
-      background-color: rgba(255, 248, 231, 0.78);
+      background-color: rgba(255, 248, 231, 0.55);
       border: 3px solid #222;
       border-radius: 12px;
       padding: 25px;
       text-align: center;
       margin-top: 15px;
+    }
+
+    /* 最新動画埋め込み枠（16:9 レスポンシブ） */
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      margin-top: 15px;
+      border: 3px solid #222;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 4px 4px 0px #222;
+    }
+    .video-frame-wrap iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
 
     /* YouTubeボタン */
@@ -290,41 +309,68 @@
     }
     .settings-panel {
       display: none;
-      background: #fff;
+      background: rgba(255, 255, 255, 0.95);
       border: 3px solid #222;
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 10px;
-      width: 250px;
+      width: 270px;
       box-shadow: 4px 4px 0px #222;
     }
     .settings-panel.open {
       display: block;
     }
     .settings-panel h3 {
-      font-size: 1rem;
-      margin-bottom: 8px;
+      font-size: 0.98rem;
+      margin-bottom: 6px;
+    }
+    .settings-divider {
+      border: 0;
+      border-top: 2px dashed #ccc;
+      margin: 12px 0;
     }
     .time-slider {
       width: 100%;
-      margin: 8px 0;
+      margin: 6px 0;
       cursor: pointer;
     }
-    .reset-time-btn {
+    .panel-btn {
       width: 100%;
       background: #4facfe;
       color: #fff;
       font-weight: bold;
+      font-size: 0.85rem;
       border: 2px solid #222;
       border-radius: 8px;
-      padding: 6px 10px;
-      margin-top: 8px;
+      padding: 7px 10px;
+      margin-top: 6px;
       cursor: pointer;
       box-shadow: 2px 2px 0px #222;
     }
-    .reset-time-btn:active {
+    .panel-btn:active {
       transform: translate(2px, 2px);
       box-shadow: 0px 0px 0px #222;
+    }
+    .panel-btn.green { background: #22c55e; }
+    .panel-btn.orange { background: #f97316; }
+
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .weather-chip {
+      background: #f3f4f6;
+      border: 2px solid #222;
+      border-radius: 8px;
+      padding: 6px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .weather-chip.active {
+      background: #fde047;
     }
 
     /* 右下に固定されてスクロールについてくるマスコット */
@@ -337,8 +383,6 @@
       flex-direction: column;
       align-items: flex-end;
     }
-
-    /* 吹き出しセリフ */
     .speech-bubble {
       background: #fff;
       border: 3px solid #222;
@@ -358,8 +402,6 @@
       opacity: 1;
       transform: translateY(0);
     }
-
-    /* ポーランドボールのサイズ */
     .custom-character {
       width: 165px;
       cursor: pointer;
@@ -367,8 +409,6 @@
       -webkit-tap-highlight-color: transparent;
       filter: drop-shadow(4px 5px 0px rgba(0,0,0,0.25));
     }
-
-    /* クリックで跳ねるアニメーション */
     @keyframes jump {
       0%, 100% { transform: translateY(0) scale(1, 1); }
       30% { transform: translateY(-40px) scale(0.9, 1.1); }
@@ -388,8 +428,8 @@
 </head>
 <body>
 
-  <!-- 空の天体・雲・星レイヤー -->
-  <div class="sky-objects">
+  <!-- 空の天体・雲・星・雨雪レイヤー -->
+  <div id="sky-objects" class="sky-objects">
     <div id="stars-layer" class="stars-layer"></div>
     <div id="sun" class="celestial-body sun"></div>
     <div id="moon" class="celestial-body moon"></div>
@@ -397,7 +437,10 @@
       <div class="cloud cloud-1"></div>
       <div class="cloud cloud-2"></div>
       <div class="cloud cloud-3"></div>
+      <div class="cloud cloud-4 extra-cloud"></div>
+      <div class="cloud cloud-5 extra-cloud"></div>
     </div>
+    <div id="precipitation-layer" class="precipitation-layer"></div>
   </div>
 
   <header>
@@ -415,16 +458,24 @@
   </header>
 
   <main>
+    <!-- チャンネル紹介セクション -->
     <section>
       <h2>🎬 チャンネル紹介</h2>
       <p>だいたいポーランドボールの動画を投稿してるよ</p>
 
       <div class="channel-box">
-        <p style="font-weight: bold; font-size: 1.1rem;">最新動画見てね〜</p>
+        <p style="font-weight: bold; font-size: 1.1rem;">チャンネル登録よろしくね〜</p>
         <a href="https://www.youtube.com/@まーろ-v4i/" target="_blank" rel="noopener noreferrer" class="yt-btn">
           ▶ YouTubeチャンネル
         </a>
       </div>
+    </section>
+
+    <!-- 最新動画セクション -->
+    <section>
+      <h2>📺 最新動画</h2>
+      <p id="latest-video-title" style="font-weight: bold;">最新動画を読み込み中...</p>
+      <div id="latest-video-container"></div>
     </section>
   </main>
 
@@ -436,9 +487,22 @@
   <div class="settings-wrapper">
     <div id="settings-panel" class="settings-panel">
       <h3>⏰ 空の時間設定</h3>
-      <p id="time-display" style="font-weight: bold; font-size: 0.9rem;">現在: リアルタイム</p>
+      <p id="time-display" style="font-weight: bold; font-size: 0.85rem;">現在: リアルタイム</p>
       <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="0.2" value="12">
-      <button class="reset-time-btn" onclick="resetToRealtime()">リアルタイムに戻す</button>
+      <button class="panel-btn" onclick="resetToRealtime()">時間をリアルタイムに戻す</button>
+
+      <hr class="settings-divider">
+
+      <h3>🌦️ 天気設定</h3>
+      <p id="weather-display" style="font-weight: bold; font-size: 0.85rem;">天気: 取得中...</p>
+      <div class="weather-grid">
+        <button class="weather-chip" data-weather="clear" onclick="setManualWeather('clear')">☀️ 晴れ</button>
+        <button class="weather-chip" data-weather="cloudy" onclick="setManualWeather('cloudy')">☁️ くもり</button>
+        <button class="weather-chip" data-weather="rain" onclick="setManualWeather('rain')">☔ 雨</button>
+        <button class="weather-chip" data-weather="snow" onclick="setManualWeather('snow')">⛄ 雪</button>
+      </div>
+      <button class="panel-btn green" onclick="useCurrentLocationWeather()">📍 現在地の天気に合わせる</button>
+      <button class="panel-btn orange" onclick="resetToRealWeather()">リアルタイム天気に戻す</button>
     </div>
     <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
   </div>
@@ -488,6 +552,44 @@
   </div>
 
   <script>
+    // ▼ 1. YouTube最新動画の自動取得（チャンネルID設定済み） ▼
+    const CHANNEL_ID = "UCAuFFF21s6vqu8D0LLj8SpQ";
+
+    async function loadLatestVideo() {
+      const titleEl = document.getElementById("latest-video-title");
+      const containerEl = document.getElementById("latest-video-container");
+
+      try {
+        const rssUrl = encodeURIComponent(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`);
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
+        const data = await res.json();
+
+        if (data.status === "ok" && data.items && data.items.length > 0) {
+          const latest = data.items[0];
+          const videoId = latest.link.split("v=")[1] || latest.guid.split(":")[2];
+          titleEl.textContent = `最新アップ: ${latest.title}`;
+          containerEl.innerHTML = `
+            <div class="video-frame-wrap">
+              <iframe src="https://www.youtube.com/embed/${videoId}" allowfullscreen></iframe>
+            </div>
+          `;
+        } else {
+          throw new Error("動画が見つかりませんでした");
+        }
+      } catch (err) {
+        titleEl.textContent = "最新動画はYouTubeでチェックしてね！";
+        containerEl.innerHTML = `
+          <div class="channel-box">
+            <a href="https://www.youtube.com/channel/${CHANNEL_ID}/videos" target="_blank" rel="noopener noreferrer" class="yt-btn">
+              ▶ 動画一覧を見る
+            </a>
+          </div>
+        `;
+      }
+    }
+    loadLatestVideo();
+
+    // ▼ 2. 星の生成 ▼
     const starsLayer = document.getElementById("stars-layer");
     for (let i = 0; i < 45; i++) {
       const star = document.createElement("div");
@@ -501,12 +603,19 @@
       starsLayer.appendChild(star);
     }
 
+    // ▼ 3. 時間＆天気システム ▼
     let customHour = null;
+    let currentWeather = "clear";
+    let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
+
     const timeSlider = document.getElementById("time-slider");
     const timeDisplay = document.getElementById("time-display");
+    const weatherDisplay = document.getElementById("weather-display");
+    const skyObjects = document.getElementById("sky-objects");
     const sunEl = document.getElementById("sun");
     const moonEl = document.getElementById("moon");
     const cloudsLayer = document.getElementById("clouds-layer");
+    const precipLayer = document.getElementById("precipitation-layer");
 
     const skyKeys = [
       { hour: 0,  top: [8, 12, 26],    bottom: [32, 46, 82] },
@@ -526,7 +635,55 @@
       const r = Math.round(rgb1[0] + (rgb2[0] - rgb1[0]) * t);
       const g = Math.round(rgb1[1] + (rgb2[1] - rgb1[1]) * t);
       const b = Math.round(rgb1[2] + (rgb2[2] - rgb1[2]) * t);
+      return [r, g, b];
+    }
+
+    function applyWeatherTint(rgb, weather) {
+      const gray = Math.round(rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11);
+      let mixRatio = 0;
+      if (weather === "cloudy") mixRatio = 0.45;
+      if (weather === "rain") mixRatio = 0.7;
+      if (weather === "snow") mixRatio = 0.55;
+      const r = Math.round(rgb[0] * (1 - mixRatio) + gray * mixRatio);
+      const g = Math.round(rgb[1] * (1 - mixRatio) + gray * mixRatio);
+      const b = Math.round(rgb[2] * (1 - mixRatio) + gray * mixRatio);
       return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function renderPrecipitation(weather) {
+      precipLayer.innerHTML = "";
+      if (weather === "rain") {
+        for (let i = 0; i < 65; i++) {
+          const drop = document.createElement("div");
+          drop.className = "raindrop";
+          drop.style.left = `${(Math.random() * 105).toFixed(1)}%`;
+          drop.style.animationDuration = `${(Math.random() * 0.4 + 0.55).toFixed(2)}s`;
+          drop.style.animationDelay = `${(-Math.random() * 2).toFixed(2)}s`;
+          precipLayer.appendChild(drop);
+        }
+      } else if (weather === "snow") {
+        for (let i = 0; i < 45; i++) {
+          const flake = document.createElement("div");
+          flake.className = "snowflake";
+          const size = (Math.random() * 5 + 4).toFixed(1);
+          flake.style.width = `${size}px`;
+          flake.style.height = `${size}px`;
+          flake.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+          flake.style.animationDuration = `${(Math.random() * 3 + 3.5).toFixed(2)}s`;
+          flake.style.animationDelay = `${(-Math.random() * 5).toFixed(2)}s`;
+          precipLayer.appendChild(flake);
+        }
+      }
+    }
+
+    function applyWeatherVisuals(weather) {
+      currentWeather = weather;
+      skyObjects.className = `sky-objects weather-${weather}`;
+      document.querySelectorAll(".weather-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.weather === weather);
+      });
+      renderPrecipitation(weather);
+      updateSkyColor();
     }
 
     function updateSkyColor() {
@@ -552,17 +709,20 @@
       }
       const span = endKey.hour - startKey.hour;
       const t = span === 0 ? 0 : (hours - startKey.hour) / span;
-      const topColor = mixColor(startKey.top, endKey.top, t);
-      const bottomColor = mixColor(startKey.bottom, endKey.bottom, t);
+      const topRGB = mixColor(startKey.top, endKey.top, t);
+      const bottomRGB = mixColor(startKey.bottom, endKey.bottom, t);
+
+      const topColor = applyWeatherTint(topRGB, currentWeather);
+      const bottomColor = applyWeatherTint(bottomRGB, currentWeather);
       document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
+
+      const celestialVisibility = currentWeather === "clear" ? 1 : (currentWeather === "cloudy" ? 0.35 : 0);
 
       if (hours >= 5.5 && hours <= 18.5) {
         const sunProgress = (hours - 5.5) / 13;
-        const sunX = 10 + sunProgress * 80;
-        const sunY = 78 - Math.sin(sunProgress * Math.PI) * 58;
-        sunEl.style.left = `${sunX}%`;
-        sunEl.style.top = `${sunY}%`;
-        sunEl.style.opacity = Math.min(1, Math.sin(sunProgress * Math.PI) * 4);
+        sunEl.style.left = `${10 + sunProgress * 80}%`;
+        sunEl.style.top = `${78 - Math.sin(sunProgress * Math.PI) * 58}%`;
+        sunEl.style.opacity = Math.min(1, Math.sin(sunProgress * Math.PI) * 4) * celestialVisibility;
       } else {
         sunEl.style.opacity = 0;
       }
@@ -570,33 +730,86 @@
       const nightHours = hours >= 18 ? hours - 18 : hours + 6;
       if (nightHours >= -0.5 && nightHours <= 12.5) {
         const moonProgress = (nightHours + 0.5) / 13;
-        const moonX = 10 + moonProgress * 80;
-        const moonY = 78 - Math.sin(moonProgress * Math.PI) * 58;
-        moonEl.style.left = `${moonX}%`;
-        moonEl.style.top = `${moonY}%`;
-        moonEl.style.opacity = Math.min(1, Math.sin(moonProgress * Math.PI) * 4);
+        moonEl.style.left = `${10 + moonProgress * 80}%`;
+        moonEl.style.top = `${78 - Math.sin(moonProgress * Math.PI) * 58}%`;
+        moonEl.style.opacity = Math.min(1, Math.sin(moonProgress * Math.PI) * 4) * celestialVisibility;
       } else {
         moonEl.style.opacity = 0;
       }
 
-      if (hours >= 18.5 || hours <= 5.5) {
-        starsLayer.style.opacity = 1;
-        cloudsLayer.style.filter = "brightness(0.45)";
-        cloudsLayer.style.opacity = 0.45;
-      } else if (hours > 17.5 && hours < 18.5) {
-        starsLayer.style.opacity = hours - 17.5;
-        cloudsLayer.style.filter = "brightness(0.85)";
-        cloudsLayer.style.opacity = 0.8;
-      } else if (hours > 5.5 && hours < 6.5) {
-        starsLayer.style.opacity = 6.5 - hours;
-        cloudsLayer.style.filter = "brightness(0.85)";
-        cloudsLayer.style.opacity = 0.8;
+      const isNight = (hours >= 18.5 || hours <= 5.5);
+      if (isNight) {
+        starsLayer.style.opacity = currentWeather === "clear" ? 1 : 0;
+        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.3)" : "brightness(0.45)";
+        cloudsLayer.style.opacity = 0.6;
       } else {
         starsLayer.style.opacity = 0;
-        cloudsLayer.style.filter = "brightness(1)";
+        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.65)" : "brightness(1)";
         cloudsLayer.style.opacity = 1;
       }
     }
+
+    async function fetchWeatherByCoords(lat, lon, locationLabel) {
+      savedCoords = { lat, lon, label: locationLabel };
+      weatherDisplay.textContent = `天気: ${locationLabel}を取得中...`;
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const code = data.current.weather_code;
+
+        let weatherType = "clear";
+        let weatherName = "☀️ 晴れ";
+        if (code === 0 || code === 1) {
+          weatherType = "clear";
+          weatherName = "☀️ 晴れ";
+        } else if (code === 2 || code === 3 || code === 45 || code === 48) {
+          weatherType = "cloudy";
+          weatherName = "☁️ くもり";
+        } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+          weatherType = "snow";
+          weatherName = "⛄ 雪";
+        } else {
+          weatherType = "rain";
+          weatherName = "☔ 雨";
+        }
+
+        weatherDisplay.textContent = `${locationLabel}: ${weatherName}`;
+        applyWeatherVisuals(weatherType);
+      } catch (e) {
+        weatherDisplay.textContent = "天気: 取得エラー（晴れ表示）";
+        applyWeatherVisuals("clear");
+      }
+    }
+
+    function useCurrentLocationWeather() {
+      if (!navigator.geolocation) {
+        weatherDisplay.textContent = "現在地機能に非対応です";
+        return;
+      }
+      weatherDisplay.textContent = "位置情報を取得中...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude, "現在地");
+        },
+        () => {
+          weatherDisplay.textContent = "位置情報が拒否されました";
+        }
+      );
+    }
+
+    function setManualWeather(type) {
+      const names = { clear: "☀️ 晴れ", cloudy: "☁️ くもり", rain: "☔ 雨", snow: "⛄ 雪" };
+      weatherDisplay.textContent = `手動設定: ${names[type]}`;
+      applyWeatherVisuals(type);
+    }
+
+    function resetToRealWeather() {
+      fetchWeatherByCoords(savedCoords.lat, savedCoords.lon, savedCoords.label);
+    }
+
+    // 初期表示は東京の天気を取得
+    fetchWeatherByCoords(35.68, 139.76, "東京");
 
     timeSlider.addEventListener("input", (e) => {
       customHour = parseFloat(e.target.value);
@@ -615,6 +828,7 @@
     updateSkyColor();
     setInterval(updateSkyColor, 10000);
 
+    // ▼ 4. ポーランドボールの動き ▼
     const speeches = [
       "早くチャンネル登録をするおぶ",
       "我が国固有の領土ってなんだ?",
@@ -674,20 +888,12 @@
       eyes.style.transform = `translate(${moveX.toFixed(2)}px, ${moveY.toFixed(2)}px)`;
     }
 
-    window.addEventListener("mousemove", (e) => {
-      lookAtCursor(e.clientX, e.clientY);
-    });
-
+    window.addEventListener("mousemove", (e) => lookAtCursor(e.clientX, e.clientY));
     window.addEventListener("touchmove", (e) => {
-      if (e.touches.length > 0) {
-        lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
-      }
+      if (e.touches.length > 0) lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
-
     window.addEventListener("touchstart", (e) => {
-      if (e.touches.length > 0) {
-        lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
-      }
+      if (e.touches.length > 0) lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
   </script>
 
