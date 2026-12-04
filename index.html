@@ -243,18 +243,33 @@
     .mountains-layer polygon {
       transition: fill 0.6s ease, opacity 0.6s ease;
     }
-    .tree-group {
+    /* バグ修正: SVGグループ内の個別パーツを揺らすことでtransform上書きによる消失を防ぐ */
+    .tree-sway-inner {
       transform-box: fill-box;
       transform-origin: bottom center;
     }
     @keyframes treeRustle {
       0%, 100% { transform: rotate(0deg); }
-      25% { transform: rotate(4deg); }
-      50% { transform: rotate(-3.5deg); }
-      75% { transform: rotate(2.5deg); }
+      25% { transform: rotate(5deg); }
+      50% { transform: rotate(-4.5deg); }
+      75% { transform: rotate(3.5deg); }
     }
-    .tree-rustle {
+    .tree-rustle .tree-sway-inner {
       animation: treeRustle 0.65s ease-in-out;
+    }
+    @keyframes treeWindGust {
+      0% { transform: rotate(0deg); }
+      10% { transform: rotate(8deg); }
+      22% { transform: rotate(4deg); }
+      35% { transform: rotate(10deg); }
+      50% { transform: rotate(5deg); }
+      65% { transform: rotate(9deg); }
+      80% { transform: rotate(3.5deg); }
+      92% { transform: rotate(6deg); }
+      100% { transform: rotate(0deg); }
+    }
+    .tree-wind-gust .tree-sway-inner {
+      animation: treeWindGust 10s ease-in-out;
     }
     /* ▲ 空の天体レイヤーここまで ▲ */
 
@@ -288,6 +303,59 @@
       border: 3px solid #222;
       border-radius: 12px;
       box-shadow: 4px 4px 0px #222;
+    }
+
+    /* 左上のクイック音量ボタン＆ミニスライダー */
+    .quick-sound-wrapper {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .quick-sound-btn {
+      background: #fff;
+      color: #222;
+      font-weight: bold;
+      font-size: 0.9rem;
+      padding: 8px 14px;
+      border: 3px solid #222;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0px #222;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .quick-sound-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #222;
+    }
+    .quick-sound-btn.muted {
+      background: #e5e7eb;
+      color: #4b5563;
+    }
+    .quick-volume-popover {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #222;
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 3px 3px 0px #222;
+      font-size: 0.82rem;
+      font-weight: bold;
+    }
+    .quick-volume-popover.open {
+      display: flex;
+    }
+    .quick-volume-popover input[type="range"] {
+      width: 90px;
+      cursor: pointer;
     }
 
     /* メインコンテンツ */
@@ -516,6 +584,17 @@
 </head>
 <body>
 
+  <!-- 左上のクイック音量ボタン＆ミニパネル -->
+  <div class="quick-sound-wrapper">
+    <button id="quick-sound-btn" class="quick-sound-btn" onclick="toggleQuickVolumePopover()" title="音量設定">
+      🔊 <span id="quick-vol-text">50%</span>
+    </button>
+    <div id="quick-volume-popover" class="quick-volume-popover">
+      <button id="quick-mute-btn" style="background:none; border:none; font-size:1.1rem; cursor:pointer;" onclick="toggleSound()" title="ミュート切替">🔊</button>
+      <input id="quick-volume-slider" type="range" min="0" max="1" step="0.05" value="0.5">
+    </div>
+  </div>
+
   <!-- 空の天体・雲・星・虹・稲妻・山・木レイヤー -->
   <div id="sky-objects" class="sky-objects">
     <div id="stars-layer" class="stars-layer"></div>
@@ -608,7 +687,7 @@
   <div class="settings-wrapper">
     <div id="settings-panel" class="settings-panel">
       <h3>🔊 サウンド設定</h3>
-      <button id="sound-toggle-btn" class="panel-btn off" onclick="toggleSound()">🔇 サウンド: OFF（クリックでON）</button>
+      <button id="sound-toggle-btn" class="panel-btn green" onclick="toggleSound()">🔊 サウンド: ON（クリックでOFF）</button>
       <div style="margin-top: 6px; font-size: 0.8rem; font-weight: bold;">
         音量: <span id="volume-label">50%</span>
         <input id="volume-slider" class="time-slider" type="range" min="0" max="1" step="0.05" value="0.5">
@@ -840,10 +919,11 @@
     // ==========================================
     let audioCtx = null;
     let masterGain = null;
-    let soundEnabled = false;
+    let soundEnabled = true; // 最初からON
     let soundVolume = 0.5;
     let ambientNodes = null;
     let birdChirpTimer = null;
+    let windGustTimer = null;
 
     let currentHat = "none";
     let customSeason = null;
@@ -874,40 +954,94 @@
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContext();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = soundVolume;
+      masterGain.gain.value = soundEnabled ? soundVolume : 0;
       masterGain.connect(audioCtx.destination);
       startAmbientAudio();
       scheduleBirdChirps();
     }
 
+    function ensureAudioActive() {
+      if (!soundEnabled) return;
+      if (!audioCtx) {
+        initAudio();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    // ブラウザの自動再生ブロック対策：ページ読み込み直後＆最初の操作で確実に起動
+    window.addEventListener("pointerdown", ensureAudioActive, { once: true });
+    window.addEventListener("keydown", ensureAudioActive, { once: true });
+
+    function updateAllSoundUI() {
+      const pct = Math.round(soundVolume * 100);
+      document.getElementById("volume-label").textContent = `${pct}%`;
+      document.getElementById("volume-slider").value = soundVolume;
+      document.getElementById("quick-volume-slider").value = soundVolume;
+
+      const settingsBtn = document.getElementById("sound-toggle-btn");
+      const quickBtn = document.getElementById("quick-sound-btn");
+      const quickMuteBtn = document.getElementById("quick-mute-btn");
+      const quickVolText = document.getElementById("quick-vol-text");
+
+      if (soundEnabled && soundVolume > 0) {
+        settingsBtn.textContent = "🔊 サウンド: ON（クリックでOFF）";
+        settingsBtn.classList.remove("off");
+        settingsBtn.classList.add("green");
+        quickBtn.classList.remove("muted");
+        quickBtn.innerHTML = `🔊 <span id="quick-vol-text">${pct}%</span>`;
+        quickMuteBtn.textContent = "🔊";
+      } else {
+        settingsBtn.textContent = "🔇 サウンド: OFF（クリックでON）";
+        settingsBtn.classList.remove("green");
+        settingsBtn.classList.add("off");
+        quickBtn.classList.add("muted");
+        quickBtn.innerHTML = `🔇 <span id="quick-vol-text">OFF</span>`;
+        quickMuteBtn.textContent = "🔇";
+      }
+    }
+
     function toggleSound() {
       soundEnabled = !soundEnabled;
-      const btn = document.getElementById("sound-toggle-btn");
       if (soundEnabled) {
-        initAudio();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        masterGain.gain.setTargetAtTime(soundVolume, audioCtx.currentTime, 0.05);
-        btn.textContent = "🔊 サウンド: ON";
-        btn.classList.remove("off");
-        btn.classList.add("green");
+        if (soundVolume === 0) soundVolume = 0.5;
+        ensureAudioActive();
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(soundVolume, audioCtx.currentTime, 0.05);
+        }
         playBirdChirp(true);
       } else {
         if (masterGain && audioCtx) {
           masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
         }
-        btn.textContent = "🔇 サウンド: OFF（クリックでON）";
-        btn.classList.remove("green");
-        btn.classList.add("off");
       }
+      updateAllSoundUI();
+    }
+
+    function setVolumeLevel(val) {
+      soundVolume = parseFloat(val);
+      if (soundVolume > 0 && !soundEnabled) {
+        soundEnabled = true;
+      }
+      ensureAudioActive();
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(soundEnabled ? soundVolume : 0, audioCtx.currentTime, 0.05);
+      }
+      updateAllSoundUI();
     }
 
     document.getElementById("volume-slider").addEventListener("input", (e) => {
-      soundVolume = parseFloat(e.target.value);
-      document.getElementById("volume-label").textContent = `${Math.round(soundVolume * 100)}%`;
-      if (soundEnabled && masterGain && audioCtx) {
-        masterGain.gain.setTargetAtTime(soundVolume, audioCtx.currentTime, 0.05);
-      }
+      setVolumeLevel(e.target.value);
     });
+    document.getElementById("quick-volume-slider").addEventListener("input", (e) => {
+      setVolumeLevel(e.target.value);
+    });
+
+    function toggleQuickVolumePopover() {
+      ensureAudioActive();
+      document.getElementById("quick-volume-popover").classList.toggle("open");
+    }
 
     function startAmbientAudio() {
       if (!audioCtx || ambientNodes) return;
@@ -924,7 +1058,7 @@
         output[i] = (b0 + b1 + b2 + white * 0.18) * 0.45;
       }
 
-      // 木がひしめき合う葉擦れ音
+      // 木がひしめき合う葉擦れ音（常時うっすら）
       const rustleSource = audioCtx.createBufferSource();
       rustleSource.buffer = noiseBuffer;
       rustleSource.loop = true;
@@ -935,13 +1069,13 @@
       rustleFilter.Q.value = 0.85;
 
       const rustleGain = audioCtx.createGain();
-      rustleGain.gain.value = 0.07;
+      rustleGain.gain.value = 0.06;
 
       const windLfo = audioCtx.createOscillator();
       windLfo.type = "sine";
       windLfo.frequency.value = 0.16;
       const windLfoGain = audioCtx.createGain();
-      windLfoGain.gain.value = 0.045;
+      windLfoGain.gain.value = 0.035;
       windLfo.connect(windLfoGain);
       windLfoGain.connect(rustleGain.gain);
 
@@ -978,14 +1112,117 @@
       const now = audioCtx.currentTime;
       if (currentWeather === "rain") {
         ambientNodes.rainGain.gain.setTargetAtTime(0.24, now, 0.5);
-        ambientNodes.rustleGain.gain.setTargetAtTime(0.11, now, 0.5);
+        ambientNodes.rustleGain.gain.setTargetAtTime(0.10, now, 0.5);
       } else if (currentWeather === "snow") {
         ambientNodes.rainGain.gain.setTargetAtTime(0, now, 0.5);
-        ambientNodes.rustleGain.gain.setTargetAtTime(0.05, now, 0.5);
+        ambientNodes.rustleGain.gain.setTargetAtTime(0.045, now, 0.5);
       } else {
         ambientNodes.rainGain.gain.setTargetAtTime(0, now, 0.5);
-        ambientNodes.rustleGain.gain.setTargetAtTime(0.075, now, 0.5);
+        ambientNodes.rustleGain.gain.setTargetAtTime(0.065, now, 0.5);
       }
+    }
+
+    // 10秒間風が吹いて全部の木が揺れ、サワサワ音が鳴る演出
+    function playWindGustSE(durationSec = 10) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const bufferSize = Math.floor(audioCtx.sampleRate * durationSec);
+      const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.992 * b0 + w * 0.04;
+        b1 = 0.960 * b1 + w * 0.06;
+        data[i] = (b0 + b1 + w * 0.25) * 0.7;
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+
+      // 風のうねり（フィルター周波数が波のように上下する）
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(550, now);
+      filter.frequency.linearRampToValueAtTime(1350, now + 2.5);
+      filter.frequency.linearRampToValueAtTime(850, now + 5.0);
+      filter.frequency.linearRampToValueAtTime(1450, now + 7.2);
+      filter.frequency.linearRampToValueAtTime(500, now + durationSec);
+      filter.Q.value = 0.9;
+
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.32, now + 1.5);
+      env.gain.setValueAtTime(0.28, now + 3.5);
+      env.gain.linearRampToValueAtTime(0.36, now + 6.5);
+      env.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+      src.start(now);
+    }
+
+    function triggerWindGust() {
+      const treeGroups = document.querySelectorAll(".tree-group");
+      treeGroups.forEach((treeEl, idx) => {
+        treeEl.classList.remove("tree-wind-gust");
+        void treeEl.offsetWidth;
+        // 左から右へ少しずつ時間差で風が通り抜ける
+        setTimeout(() => {
+          treeEl.classList.add("tree-wind-gust");
+        }, idx * 80);
+      });
+
+      playWindGustSE(10);
+
+      // 風が吹いている間、山の稜線から木の葉や花びらが少し舞い散る
+      if (weatherEffectsEnabled) {
+        const trees = document.querySelectorAll(".tree-group");
+        trees.forEach((treeEl, idx) => {
+          if (idx % 2 === 0) {
+            const rect = treeEl.getBoundingClientRect();
+            const spawnX = rect.left + rect.width * 0.5;
+            const spawnY = rect.top + rect.height * 0.3;
+            setTimeout(() => {
+              if (currentSeason === "winter" || currentWeather === "snow") {
+                snowflakes.push({
+                  x: spawnX,
+                  y: spawnY,
+                  r: 2.5 + Math.random() * 2,
+                  vy: 1.0 + Math.random() * 1.2,
+                  phase: Math.random() * Math.PI * 2,
+                  fromClick: true
+                });
+              } else {
+                const palette = SEASON_COLORS[currentSeason] || SEASON_COLORS.summer;
+                fallingLeaves.push({
+                  x: spawnX,
+                  y: spawnY,
+                  vy: 1.0 + Math.random() * 0.9,
+                  phase: Math.random() * Math.PI * 2,
+                  size: 5.5 + Math.random() * 2.5,
+                  angle: Math.random() * Math.PI * 2,
+                  vAngle: (Math.random() - 0.5) * 0.08,
+                  color: palette[Math.floor(Math.random() * palette.length)],
+                  kind: currentSeason,
+                  flung: false
+                });
+              }
+            }, idx * 140 + Math.random() * 1200);
+          }
+        });
+      }
+    }
+
+    function scheduleWindGusts() {
+      if (windGustTimer) clearTimeout(windGustTimer);
+      // 14秒〜28秒のランダムな間隔で10秒間の風が吹く
+      const nextDelay = 14000 + Math.random() * 14000;
+      windGustTimer = setTimeout(() => {
+        triggerWindGust();
+        scheduleWindGusts();
+      }, nextDelay);
     }
 
     function playBirdChirp(force = false) {
@@ -1071,7 +1308,7 @@
 
       const env = audioCtx.createGain();
       env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.26, now + 0.12);
+      env.gain.linearRampToValueAtTime(0.28, now + 0.12);
       env.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
 
       src.connect(filter);
@@ -1250,12 +1487,15 @@
         const snowCap = palette.snow
           ? `<polygon points="0,-34 -7,-20 7,-20" fill="#f8fafc"/><polygon points="0,-24 -10,-10 10,-10" fill="#f8fafc"/>`
           : "";
+        // 外側で位置指定し、内側の .tree-sway-inner を揺らすことで木が消える不具合を完全に防止
         html += `
           <g class="tree-group" data-tree-idx="${idx}" transform="translate(${t.x}, ${t.y}) scale(${t.s})">
-            <rect x="-2.2" y="-4" width="4.4" height="8" fill="#4a3219"/>
-            <polygon points="0,-34 -11,-15 11,-15" fill="${color}"/>
-            <polygon points="0,-23 -14,-2 14,-2" fill="${color}"/>
-            ${snowCap}
+            <g class="tree-sway-inner">
+              <rect x="-2.2" y="-4" width="4.4" height="8" fill="#4a3219"/>
+              <polygon points="0,-34 -11,-15 11,-15" fill="${color}"/>
+              <polygon points="0,-23 -14,-2 14,-2" fill="${color}"/>
+              ${snowCap}
+            </g>
           </g>
         `;
       });
@@ -2228,6 +2468,7 @@
     }
 
     function bounceBall(element) {
+      ensureAudioActive();
       playBounceSE();
       element.classList.remove("jump-anim");
       requestAnimationFrame(() => {
@@ -2318,7 +2559,8 @@
     // ▼ 9. 画面クリック時のインタラクション ▼
     // ==========================================
     window.addEventListener("click", (e) => {
-      if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot")) return;
+      ensureAudioActive();
+      if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot") || e.target.closest(".quick-sound-wrapper")) return;
 
       // A) 流れ星をクリックしたか判定
       for (let i = shootingStars.length - 1; i >= 0; i--) {
@@ -2342,7 +2584,7 @@
         }
       }
 
-      // C) 山の稜線の木をクリックしたか判定（SVGの実際の画面座標で正確に判定）
+      // C) 山の稜線の木をクリックしたか判定
       const treeGroups = document.querySelectorAll(".tree-group");
       for (let treeEl of treeGroups) {
         const tRect = treeEl.getBoundingClientRect();
@@ -2402,8 +2644,15 @@
     updateSkyColor();
     fetchWeatherByCoords(35.68, 139.76, "東京");
     scheduleThunder();
+    scheduleWindGusts();
     animateSkyInteractive();
     animateWeather();
+    updateAllSoundUI();
+
+    // 自動再生が許可されているブラウザなら即座に音を開始
+    try {
+      initAudio();
+    } catch (e) {}
 
     setInterval(updateSkyColor, 10000);
     setInterval(spawnBirdGroup, 9000);
