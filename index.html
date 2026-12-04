@@ -835,7 +835,9 @@
   </div>
 
   <script>
-    // ▼ 0. Web Audio API サウンドエンジン（ぴよぴよ・葉擦れ音・雨音・雷鳴・各種SE） ▼
+    // ==========================================
+    // ▼ 0. グローバル状態変数（最初にすべて宣言） ▼
+    // ==========================================
     let audioCtx = null;
     let masterGain = null;
     let soundEnabled = false;
@@ -843,6 +845,30 @@
     let ambientNodes = null;
     let birdChirpTimer = null;
 
+    let currentHat = "none";
+    let customSeason = null;
+    let currentSeason = "spring";
+    let customHour = null;
+    let currentWeather = "clear";
+    let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
+    let weatherEffectsEnabled = true;
+
+    let raindrops = [];
+    let splashes = [];
+    let snowflakes = [];
+    let settledSnow = [];
+    let flungSnow = [];
+    let fallingLeaves = [];
+    let settledLeaves = [];
+    let birds = [];
+    let shootingStars = [];
+    let rainbowTimeout = null;
+    let thunderTimer = null;
+    let speechTimer = null;
+
+    // ==========================================
+    // ▼ 1. Web Audio API サウンドエンジン ▼
+    // ==========================================
     function initAudio() {
       if (audioCtx) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -883,7 +909,6 @@
       }
     });
 
-    // 環境音（木々がひしめき合う葉擦れ音 ＋ 雨音）のループ生成
     function startAmbientAudio() {
       if (!audioCtx || ambientNodes) return;
 
@@ -899,7 +924,7 @@
         output[i] = (b0 + b1 + b2 + white * 0.18) * 0.45;
       }
 
-      // 1) 木がひしめき合う葉擦れ音（バンドパス＋風の波LFO）
+      // 木がひしめき合う葉擦れ音
       const rustleSource = audioCtx.createBufferSource();
       rustleSource.buffer = noiseBuffer;
       rustleSource.loop = true;
@@ -912,7 +937,6 @@
       const rustleGain = audioCtx.createGain();
       rustleGain.gain.value = 0.07;
 
-      // 風の強弱の波を作るLFO
       const windLfo = audioCtx.createOscillator();
       windLfo.type = "sine";
       windLfo.frequency.value = 0.16;
@@ -928,7 +952,7 @@
       rustleSource.start();
       windLfo.start();
 
-      // 2) 雨音（ローパスノイズ）
+      // 雨音
       const rainSource = audioCtx.createBufferSource();
       rainSource.buffer = noiseBuffer;
       rainSource.loop = true;
@@ -964,7 +988,6 @@
       }
     }
 
-    // リアルな小鳥の「ぴよぴよ」鳴き声合成
     function playBirdChirp(force = false) {
       if (!soundEnabled || !audioCtx) return;
       const hours = getEffectiveHours();
@@ -972,7 +995,7 @@
       if (!force && (isNight || currentWeather === "rain")) return;
 
       const now = audioCtx.currentTime;
-      const syllables = 2 + Math.floor(Math.random() * 2); // 2〜3回「ぴよ・ぴよ」
+      const syllables = 2 + Math.floor(Math.random() * 2);
       const baseFreq = 2250 + Math.random() * 650;
 
       for (let i = 0; i < syllables; i++) {
@@ -986,7 +1009,6 @@
         osc.type = "sine";
         overtone.type = "triangle";
 
-        // 「ピィヨッ」と上がって下がるピッチカーブ
         const fStart = baseFreq * (0.92 + Math.random() * 0.1);
         const fPeak = fStart * (1.28 + Math.random() * 0.15);
         const fEnd = fStart * 0.85;
@@ -1027,7 +1049,6 @@
       }, nextDelay);
     }
 
-    // 木がひしめき合う音（クリック時ショートSE）
     function playTreeRustleSE() {
       if (!soundEnabled || !audioCtx) return;
       const now = audioCtx.currentTime;
@@ -1059,7 +1080,6 @@
       src.start(now);
     }
 
-    // ポーランドボールの「ぽよんっ！」効果音
     function playBounceSE() {
       if (!soundEnabled || !audioCtx) return;
       const now = audioCtx.currentTime;
@@ -1080,7 +1100,6 @@
       osc.stop(now + 0.3);
     }
 
-    // 葉っぱ・桜・雪を出すときの優しい音
     function playLeafClickSE() {
       if (!soundEnabled || !audioCtx) return;
       const now = audioCtx.currentTime;
@@ -1101,7 +1120,6 @@
       osc.stop(now + 0.1);
     }
 
-    // 雷の「ゴロゴロ…ドーン！」音
     function playThunderSE() {
       if (!soundEnabled || !audioCtx) return;
       const now = audioCtx.currentTime;
@@ -1136,7 +1154,6 @@
       src.start(now);
     }
 
-    // 流れ星クリック時の「キラーン✨」音
     function playStarChimeSE() {
       if (!soundEnabled || !audioCtx) return;
       const now = audioCtx.currentTime;
@@ -1157,9 +1174,9 @@
       });
     }
 
-    // ▼ 0.5 帽子の着せ替えシステム ▼
-    let currentHat = "none";
-
+    // ==========================================
+    // ▼ 2. 帽子の着せ替えシステム ▼
+    // ==========================================
     function setHat(hatType) {
       currentHat = hatType;
       document.getElementById("hat-pickelhaube").style.display = (hatType === "pickelhaube") ? "inline" : "none";
@@ -1176,10 +1193,9 @@
       });
     }
 
-    // ▼ 0.8 四季システム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪 ＋ 山並み＆木々連動） ▼
-    let customSeason = null;
-    let currentSeason = "spring";
-
+    // ==========================================
+    // ▼ 3. 四季システム（山並み＆木々連動） ▼
+    // ==========================================
     const SEASON_COLORS = {
       spring: ["#ffb7c5", "#ffc8d6", "#ff9ebb", "#ffdbe4", "#ffa8c5"],
       summer: ["#4ade80", "#22c55e", "#16a34a", "#86efac", "#10b981"],
@@ -1302,7 +1318,9 @@
       applySeasonVisuals();
     }
 
-    // ▼ 1. YouTube最新動画の自動取得 ▼
+    // ==========================================
+    // ▼ 4. YouTube最新動画の自動取得 ▼
+    // ==========================================
     const CHANNEL_ID = "UCAuFFF21s6vqu8D0LLj8SpQ";
 
     async function loadLatestVideo() {
@@ -1337,10 +1355,20 @@
         `;
       }
     }
-    loadLatestVideo();
 
-    // ▼ 2. 星の生成 ▼
+    // ==========================================
+    // ▼ 5. 時間＆天気システム（DOM要素と計算） ▼
+    // ==========================================
+    const timeSlider = document.getElementById("time-slider");
+    const timeDisplay = document.getElementById("time-display");
+    const weatherDisplay = document.getElementById("weather-display");
+    const skyObjects = document.getElementById("sky-objects");
+    const sunEl = document.getElementById("sun");
+    const moonEl = document.getElementById("moon");
+    const cloudsLayer = document.getElementById("clouds-layer");
+    const mountainsLayer = document.getElementById("mountains-layer");
     const starsLayer = document.getElementById("stars-layer");
+
     for (let i = 0; i < 45; i++) {
       const star = document.createElement("div");
       star.className = "star";
@@ -1353,13 +1381,226 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 2.5 空を飛ぶ鳥＆流れ星＆雷・虹システム ▼
+    const skyKeys = [
+      { hour: 0,    top: [8, 12, 26],    bottom: [32, 46, 82] },
+      { hour: 4.8,  top: [12, 18, 42],   bottom: [48, 68, 115] },
+      { hour: 5.8,  top: [255, 118, 56], bottom: [255, 214, 153] },
+      { hour: 7.0,  top: [56, 163, 255], bottom: [195, 236, 255] },
+      { hour: 16.3, top: [56, 163, 255], bottom: [195, 236, 255] },
+      { hour: 17.6, top: [255, 108, 45], bottom: [255, 206, 140] },
+      { hour: 18.8, top: [12, 18, 42],   bottom: [48, 68, 115] },
+      { hour: 24,   top: [8, 12, 26],    bottom: [32, 46, 82] }
+    ];
+
+    function getEffectiveHours() {
+      if (customHour !== null) return customHour;
+      const now = new Date();
+      return now.getHours() + now.getMinutes() / 60;
+    }
+
+    function formatTimeText(hoursFloat) {
+      const h = Math.floor(hoursFloat) % 24;
+      const m = Math.round((hoursFloat - Math.floor(hoursFloat)) * 60);
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function mixColor(rgb1, rgb2, t) {
+      const r = Math.round(rgb1[0] + (rgb2[0] - rgb1[0]) * t);
+      const g = Math.round(rgb1[1] + (rgb2[1] - rgb1[1]) * t);
+      const b = Math.round(rgb1[2] + (rgb2[2] - rgb1[2]) * t);
+      return [r, g, b];
+    }
+
+    function applyWeatherTint(rgb, weather) {
+      const gray = Math.round(rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11);
+      let mixRatio = 0;
+      if (weather === "cloudy") mixRatio = 0.45;
+      if (weather === "rain") mixRatio = 0.7;
+      if (weather === "snow") mixRatio = 0.55;
+      const r = Math.round(rgb[0] * (1 - mixRatio) + gray * mixRatio);
+      const g = Math.round(rgb[1] * (1 - mixRatio) + gray * mixRatio);
+      const b = Math.round(rgb[2] * (1 - mixRatio) + gray * mixRatio);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function showRainbowTemporarily() {
+      const rainbowEl = document.getElementById("rainbow-arc");
+      if (!rainbowEl) return;
+      rainbowEl.style.opacity = "0.85";
+      if (rainbowTimeout) clearTimeout(rainbowTimeout);
+      rainbowTimeout = setTimeout(() => {
+        rainbowEl.style.opacity = "0";
+      }, 22000);
+    }
+
+    function applyWeatherVisuals(weather) {
+      const prevWeather = currentWeather;
+      currentWeather = weather;
+
+      if (prevWeather === "rain" && weather === "clear") {
+        showRainbowTemporarily();
+      } else if (weather === "rain") {
+        document.getElementById("rainbow-arc").style.opacity = "0";
+      }
+
+      skyObjects.className = `sky-objects weather-${weather}`;
+      document.querySelectorAll(".weather-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.weather === weather);
+      });
+      if (weatherEffectsEnabled) {
+        initWeatherParticles(weather);
+      }
+      updateAmbientMix();
+      updateSkyColor();
+    }
+
+    function updateSkyColor() {
+      const hours = getEffectiveHours();
+      if (customHour === null) {
+        timeSlider.value = hours.toFixed(1);
+        timeDisplay.textContent = `現在: リアルタイム (${formatTimeText(hours)})`;
+      } else {
+        timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
+      }
+
+      let startKey = skyKeys[0];
+      let endKey = skyKeys[skyKeys.length - 1];
+      for (let i = 0; i < skyKeys.length - 1; i++) {
+        if (hours >= skyKeys[i].hour && hours <= skyKeys[i + 1].hour) {
+          startKey = skyKeys[i];
+          endKey = skyKeys[i + 1];
+          break;
+        }
+      }
+      const span = endKey.hour - startKey.hour;
+      const t = span === 0 ? 0 : (hours - startKey.hour) / span;
+      const topRGB = mixColor(startKey.top, endKey.top, t);
+      const bottomRGB = mixColor(startKey.bottom, endKey.bottom, t);
+
+      const topColor = applyWeatherTint(topRGB, currentWeather);
+      const bottomColor = applyWeatherTint(bottomRGB, currentWeather);
+      document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
+
+      const celestialVisibility = currentWeather === "clear" ? 1 : (currentWeather === "cloudy" ? 0.35 : 0);
+
+      if (hours >= 5.5 && hours <= 18.5) {
+        const sunProgress = (hours - 5.5) / 13;
+        sunEl.style.left = `${10 + sunProgress * 80}%`;
+        sunEl.style.top = `${78 - Math.sin(sunProgress * Math.PI) * 58}%`;
+        sunEl.style.opacity = Math.min(1, Math.sin(sunProgress * Math.PI) * 4) * celestialVisibility;
+      } else {
+        sunEl.style.opacity = 0;
+      }
+
+      const nightHours = hours >= 18 ? hours - 18 : hours + 6;
+      if (nightHours >= -0.5 && nightHours <= 12.5) {
+        const moonProgress = (nightHours + 0.5) / 13;
+        moonEl.style.left = `${10 + moonProgress * 80}%`;
+        moonEl.style.top = `${78 - Math.sin(moonProgress * Math.PI) * 58}%`;
+        moonEl.style.opacity = Math.min(1, Math.sin(moonProgress * Math.PI) * 4) * celestialVisibility;
+      } else {
+        moonEl.style.opacity = 0;
+      }
+
+      const isNight = (hours >= 18.5 || hours <= 5.5);
+      const isTwilight = (!isNight && (hours < 7.0 || hours > 16.3));
+
+      if (isNight) {
+        starsLayer.style.opacity = currentWeather === "clear" ? 1 : 0;
+        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.3)" : "brightness(0.45)";
+        cloudsLayer.style.opacity = 0.6;
+        mountainsLayer.style.filter = "brightness(0.32)";
+      } else if (isTwilight) {
+        starsLayer.style.opacity = 0;
+        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.55)" : "brightness(0.85)";
+        cloudsLayer.style.opacity = 0.9;
+        mountainsLayer.style.filter = currentWeather === "rain" ? "brightness(0.55)" : "brightness(0.72) sepia(0.18)";
+      } else {
+        starsLayer.style.opacity = 0;
+        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.65)" : "brightness(1)";
+        cloudsLayer.style.opacity = 1;
+        mountainsLayer.style.filter = currentWeather === "rain" ? "brightness(0.72)" : "brightness(1)";
+      }
+    }
+
+    async function fetchWeatherByCoords(lat, lon, locationLabel) {
+      savedCoords = { lat, lon, label: locationLabel };
+      weatherDisplay.textContent = `天気: ${locationLabel}を取得中...`;
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const code = data.current.weather_code;
+
+        let weatherType = "clear";
+        let weatherName = "☀️ 晴れ";
+        if (code === 0 || code === 1) {
+          weatherType = "clear";
+          weatherName = "☀️ 晴れ";
+        } else if (code === 2 || code === 3 || code === 45 || code === 48) {
+          weatherType = "cloudy";
+          weatherName = "☁️ くもり";
+        } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+          weatherType = "snow";
+          weatherName = "⛄ 雪";
+        } else {
+          weatherType = "rain";
+          weatherName = "☔ 雨";
+        }
+
+        weatherDisplay.textContent = `${locationLabel}: ${weatherName}`;
+        applyWeatherVisuals(weatherType);
+      } catch (e) {
+        weatherDisplay.textContent = "天気: 取得エラー（晴れ表示）";
+        applyWeatherVisuals("clear");
+      }
+    }
+
+    function useCurrentLocationWeather() {
+      if (!navigator.geolocation) {
+        weatherDisplay.textContent = "現在地機能に非対応です";
+        return;
+      }
+      weatherDisplay.textContent = "位置情報を取得中...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude, "現在地");
+        },
+        () => {
+          weatherDisplay.textContent = "位置情報が拒否されました";
+        }
+      );
+    }
+
+    function setManualWeather(type) {
+      const names = { clear: "☀️ 晴れ", cloudy: "☁️ くもり", rain: "☔ 雨（雷あり）", snow: "⛄ 雪" };
+      weatherDisplay.textContent = `手動設定: ${names[type]}`;
+      applyWeatherVisuals(type);
+    }
+
+    function resetToRealWeather() {
+      fetchWeatherByCoords(savedCoords.lat, savedCoords.lon, savedCoords.label);
+    }
+
+    timeSlider.addEventListener("input", (e) => {
+      customHour = parseFloat(e.target.value);
+      updateSkyColor();
+    });
+
+    function resetToRealtime() {
+      customHour = null;
+      updateSkyColor();
+    }
+
+    function toggleSettings() {
+      document.getElementById("settings-panel").classList.toggle("open");
+    }
+
+    // ==========================================
+    // ▼ 6. 空を飛ぶ鳥＆流れ星＆雷システム ▼
+    // ==========================================
     const skyCanvas = document.getElementById("sky-interactive-canvas");
     const skyCtx = skyCanvas.getContext("2d");
-    let birds = [];
-    let shootingStars = [];
-    let rainbowTimeout = null;
-    let thunderTimer = null;
 
     function resizeSkyCanvas() {
       skyCanvas.width = window.innerWidth;
@@ -1384,7 +1625,7 @@
           vx: (fromLeft ? 1 : -1) * (1.35 + Math.random() * 0.5),
           vy: (Math.random() - 0.5) * 0.15,
           wingPhase: Math.random() * Math.PI * 2,
-          size: 7 + Math.random() * 2.5,
+          size: 7.5 + Math.random() * 2.5,
           boosted: false
         });
       }
@@ -1417,7 +1658,6 @@
       boltEl.style.opacity = "1";
       playThunderSE();
 
-      // ポーランドボールも雷にびっくりする
       setEyeExpression("click2");
       setTimeout(() => setEyeExpression("normal"), 750);
 
@@ -1443,22 +1683,10 @@
         scheduleThunder();
       }, delay);
     }
-    scheduleThunder();
-
-    function showRainbowTemporarily() {
-      const rainbowEl = document.getElementById("rainbow-arc");
-      if (!rainbowEl) return;
-      rainbowEl.style.opacity = "0.85";
-      if (rainbowTimeout) clearTimeout(rainbowTimeout);
-      rainbowTimeout = setTimeout(() => {
-        rainbowEl.style.opacity = "0";
-      }, 22000);
-    }
 
     function animateSkyInteractive() {
       skyCtx.clearRect(0, 0, skyCanvas.width, skyCanvas.height);
 
-      // 鳥の描画
       const hours = getEffectiveHours();
       const isNight = (hours >= 18.8 || hours <= 5.2);
       skyCtx.strokeStyle = isNight ? "rgba(220,230,245,0.6)" : "rgba(35, 45, 60, 0.78)";
@@ -1483,7 +1711,6 @@
         }
       }
 
-      // 流れ星の描画
       for (let i = shootingStars.length - 1; i >= 0; i--) {
         const s = shootingStars[i];
         s.x += s.vx;
@@ -1515,22 +1742,11 @@
       requestAnimationFrame(animateSkyInteractive);
     }
 
-    setInterval(spawnBirdGroup, 9000);
-    setTimeout(spawnBirdGroup, 2000);
-    setInterval(spawnShootingStar, 7500);
-    animateSkyInteractive();
-
-    // ▼ 3. 雨・雪・桜・青葉・落ち葉のキャンバスシステム ▼
+    // ==========================================
+    // ▼ 7. 雨・雪・桜・青葉・落ち葉システム ▼
+    // ==========================================
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
-    let raindrops = [];
-    let splashes = [];
-    let snowflakes = [];
-    let settledSnow = [];
-    let flungSnow = [];
-    let fallingLeaves = [];
-    let settledLeaves = [];
-    let weatherEffectsEnabled = true;
 
     const MAX_SETTLED_SNOW = 450;
     const SNOW_MELT_DURATION = 15000;
@@ -1703,7 +1919,6 @@
       const ballRadius = ballRect.width * 0.48;
       const now = performance.now();
 
-      // 1. 雨の描画
       if (currentWeather === "rain") {
         ctx.strokeStyle = "rgba(215, 240, 255, 0.85)";
         ctx.lineWidth = 2;
@@ -1763,7 +1978,6 @@
         }
       }
 
-      // 2. 雪の描画
       if (currentWeather === "snow" || snowflakes.length > 0 || settledSnow.length > 0 || flungSnow.length > 0) {
         for (let i = snowflakes.length - 1; i >= 0; i--) {
           const f = snowflakes[i];
@@ -1867,7 +2081,6 @@
         }
       }
 
-      // 3. 桜・青葉・落ち葉の描画
       if (fallingLeaves.length > 0 || settledLeaves.length > 0) {
         for (let i = fallingLeaves.length - 1; i >= 0; i--) {
           const lf = fallingLeaves[i];
@@ -1985,234 +2198,9 @@
       }
     }
 
-    // ▼ 4. 時間＆天気システム ▼
-    let customHour = null;
-    let currentWeather = "clear";
-    let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
-
-    const timeSlider = document.getElementById("time-slider");
-    const timeDisplay = document.getElementById("time-display");
-    const weatherDisplay = document.getElementById("weather-display");
-    const skyObjects = document.getElementById("sky-objects");
-    const sunEl = document.getElementById("sun");
-    const moonEl = document.getElementById("moon");
-    const cloudsLayer = document.getElementById("clouds-layer");
-    const mountainsLayer = document.getElementById("mountains-layer");
-
-    const skyKeys = [
-      { hour: 0,    top: [8, 12, 26],    bottom: [32, 46, 82] },
-      { hour: 4.8,  top: [12, 18, 42],   bottom: [48, 68, 115] },
-      { hour: 5.8,  top: [255, 118, 56], bottom: [255, 214, 153] },
-      { hour: 7.0,  top: [56, 163, 255], bottom: [195, 236, 255] },
-      { hour: 16.3, top: [56, 163, 255], bottom: [195, 236, 255] },
-      { hour: 17.6, top: [255, 108, 45], bottom: [255, 206, 140] },
-      { hour: 18.8, top: [12, 18, 42],   bottom: [48, 68, 115] },
-      { hour: 24,   top: [8, 12, 26],    bottom: [32, 46, 82] }
-    ];
-
-    function getEffectiveHours() {
-      if (customHour !== null) return customHour;
-      const now = new Date();
-      return now.getHours() + now.getMinutes() / 60;
-    }
-
-    function formatTimeText(hoursFloat) {
-      const h = Math.floor(hoursFloat) % 24;
-      const m = Math.round((hoursFloat - Math.floor(hoursFloat)) * 60);
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-    }
-
-    function mixColor(rgb1, rgb2, t) {
-      const r = Math.round(rgb1[0] + (rgb2[0] - rgb1[0]) * t);
-      const g = Math.round(rgb1[1] + (rgb2[1] - rgb1[1]) * t);
-      const b = Math.round(rgb1[2] + (rgb2[2] - rgb1[2]) * t);
-      return [r, g, b];
-    }
-
-    function applyWeatherTint(rgb, weather) {
-      const gray = Math.round(rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11);
-      let mixRatio = 0;
-      if (weather === "cloudy") mixRatio = 0.45;
-      if (weather === "rain") mixRatio = 0.7;
-      if (weather === "snow") mixRatio = 0.55;
-      const r = Math.round(rgb[0] * (1 - mixRatio) + gray * mixRatio);
-      const g = Math.round(rgb[1] * (1 - mixRatio) + gray * mixRatio);
-      const b = Math.round(rgb[2] * (1 - mixRatio) + gray * mixRatio);
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-
-    function applyWeatherVisuals(weather) {
-      const prevWeather = currentWeather;
-      currentWeather = weather;
-
-      // 雨から晴れに変わった直後は虹を出す
-      if (prevWeather === "rain" && weather === "clear") {
-        showRainbowTemporarily();
-      } else if (weather === "rain") {
-        document.getElementById("rainbow-arc").style.opacity = "0";
-      }
-
-      skyObjects.className = `sky-objects weather-${weather}`;
-      document.querySelectorAll(".weather-chip").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.weather === weather);
-      });
-      if (weatherEffectsEnabled) {
-        initWeatherParticles(weather);
-      }
-      updateAmbientMix();
-      updateSkyColor();
-    }
-
-    function updateSkyColor() {
-      let hours = getEffectiveHours();
-      if (customHour === null) {
-        timeSlider.value = hours.toFixed(1);
-        timeDisplay.textContent = `現在: リアルタイム (${formatTimeText(hours)})`;
-      } else {
-        timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
-      }
-
-      let startKey = skyKeys[0];
-      let endKey = skyKeys[skyKeys.length - 1];
-      for (let i = 0; i < skyKeys.length - 1; i++) {
-        if (hours >= skyKeys[i].hour && hours <= skyKeys[i + 1].hour) {
-          startKey = skyKeys[i];
-          endKey = skyKeys[i + 1];
-          break;
-        }
-      }
-      const span = endKey.hour - startKey.hour;
-      const t = span === 0 ? 0 : (hours - startKey.hour) / span;
-      const topRGB = mixColor(startKey.top, endKey.top, t);
-      const bottomRGB = mixColor(startKey.bottom, endKey.bottom, t);
-
-      const topColor = applyWeatherTint(topRGB, currentWeather);
-      const bottomColor = applyWeatherTint(bottomRGB, currentWeather);
-      document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
-
-      const celestialVisibility = currentWeather === "clear" ? 1 : (currentWeather === "cloudy" ? 0.35 : 0);
-
-      if (hours >= 5.5 && hours <= 18.5) {
-        const sunProgress = (hours - 5.5) / 13;
-        sunEl.style.left = `${10 + sunProgress * 80}%`;
-        sunEl.style.top = `${78 - Math.sin(sunProgress * Math.PI) * 58}%`;
-        sunEl.style.opacity = Math.min(1, Math.sin(sunProgress * Math.PI) * 4) * celestialVisibility;
-      } else {
-        sunEl.style.opacity = 0;
-      }
-
-      const nightHours = hours >= 18 ? hours - 18 : hours + 6;
-      if (nightHours >= -0.5 && nightHours <= 12.5) {
-        const moonProgress = (nightHours + 0.5) / 13;
-        moonEl.style.left = `${10 + moonProgress * 80}%`;
-        moonEl.style.top = `${78 - Math.sin(moonProgress * Math.PI) * 58}%`;
-        moonEl.style.opacity = Math.min(1, Math.sin(moonProgress * Math.PI) * 4) * celestialVisibility;
-      } else {
-        moonEl.style.opacity = 0;
-      }
-
-      const isNight = (hours >= 18.5 || hours <= 5.5);
-      const isTwilight = (!isNight && (hours < 7.0 || hours > 16.3));
-
-      if (isNight) {
-        starsLayer.style.opacity = currentWeather === "clear" ? 1 : 0;
-        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.3)" : "brightness(0.45)";
-        cloudsLayer.style.opacity = 0.6;
-        mountainsLayer.style.filter = "brightness(0.32)";
-      } else if (isTwilight) {
-        starsLayer.style.opacity = 0;
-        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.55)" : "brightness(0.85)";
-        cloudsLayer.style.opacity = 0.9;
-        mountainsLayer.style.filter = currentWeather === "rain" ? "brightness(0.55)" : "brightness(0.72) sepia(0.18)";
-      } else {
-        starsLayer.style.opacity = 0;
-        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.65)" : "brightness(1)";
-        cloudsLayer.style.opacity = 1;
-        mountainsLayer.style.filter = currentWeather === "rain" ? "brightness(0.72)" : "brightness(1)";
-      }
-    }
-
-    async function fetchWeatherByCoords(lat, lon, locationLabel) {
-      savedCoords = { lat, lon, label: locationLabel };
-      weatherDisplay.textContent = `天気: ${locationLabel}を取得中...`;
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const code = data.current.weather_code;
-
-        let weatherType = "clear";
-        let weatherName = "☀️ 晴れ";
-        if (code === 0 || code === 1) {
-          weatherType = "clear";
-          weatherName = "☀️ 晴れ";
-        } else if (code === 2 || code === 3 || code === 45 || code === 48) {
-          weatherType = "cloudy";
-          weatherName = "☁️ くもり";
-        } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-          weatherType = "snow";
-          weatherName = "⛄ 雪";
-        } else {
-          weatherType = "rain";
-          weatherName = "☔ 雨";
-        }
-
-        weatherDisplay.textContent = `${locationLabel}: ${weatherName}`;
-        applyWeatherVisuals(weatherType);
-      } catch (e) {
-        weatherDisplay.textContent = "天気: 取得エラー（晴れ表示）";
-        applyWeatherVisuals("clear");
-      }
-    }
-
-    function useCurrentLocationWeather() {
-      if (!navigator.geolocation) {
-        weatherDisplay.textContent = "現在地機能に非対応です";
-        return;
-      }
-      weatherDisplay.textContent = "位置情報を取得中...";
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude, "現在地");
-        },
-        () => {
-          weatherDisplay.textContent = "位置情報が拒否されました";
-        }
-      );
-    }
-
-    function setManualWeather(type) {
-      const names = { clear: "☀️ 晴れ", cloudy: "☁️ くもり", rain: "☔ 雨（雷あり）", snow: "⛄ 雪" };
-      weatherDisplay.textContent = `手動設定: ${names[type]}`;
-      applyWeatherVisuals(type);
-    }
-
-    function resetToRealWeather() {
-      fetchWeatherByCoords(savedCoords.lat, savedCoords.lon, savedCoords.label);
-    }
-
-    applySeasonVisuals();
-    fetchWeatherByCoords(35.68, 139.76, "東京");
-    animateWeather();
-
-    timeSlider.addEventListener("input", (e) => {
-      customHour = parseFloat(e.target.value);
-      updateSkyColor();
-    });
-
-    function resetToRealtime() {
-      customHour = null;
-      updateSkyColor();
-    }
-
-    function toggleSettings() {
-      document.getElementById("settings-panel").classList.toggle("open");
-    }
-
-    updateSkyColor();
-    setInterval(updateSkyColor, 10000);
-
-    // ▼ 5. ポーランドボールの動き ▼
+    // ==========================================
+    // ▼ 8. ポーランドボールの動き＆視点追従 ▼
+    // ==========================================
     const speeches = [
       "早くチャンネル登録をするおぶ",
       "我が国固有の領土ってなんだ?",
@@ -2220,8 +2208,6 @@
       "ポーランドは宇宙に行けんとよ‼︎",
       "クルヴァ‼︎"
     ];
-
-    let speechTimer;
 
     function setEyeExpression(mode) {
       document.getElementById("eyes-normal").style.display = (mode === "normal") ? "inline" : "none";
@@ -2328,14 +2314,16 @@
       if (e.touches.length > 0) lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    // ▼ 6. 画面クリック時の各種インタラクション（流れ星・鳥・木・四季パーティクル） ▼
+    // ==========================================
+    // ▼ 9. 画面クリック時のインタラクション ▼
+    // ==========================================
     window.addEventListener("click", (e) => {
       if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot")) return;
 
       // A) 流れ星をクリックしたか判定
       for (let i = shootingStars.length - 1; i >= 0; i--) {
         const s = shootingStars[i];
-        if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 38) {
+        if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 48) {
           playStarChimeSE();
           showSpecialSpeech("宇宙に行けるおぶ！？✨", "click1");
           shootingStars.splice(i, 1);
@@ -2345,7 +2333,7 @@
 
       // B) 空を飛ぶ鳥をクリックしたか判定
       for (let b of birds) {
-        if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < 28) {
+        if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < 42) {
           playBirdChirp(true);
           b.vx *= 1.85;
           b.vy = -1.2;
@@ -2354,26 +2342,21 @@
         }
       }
 
-      // C) 山の稜線の木をクリックしたか判定（葉擦れ音＋揺れ＋葉っぱ舞う）
-      const mountainsLayerEl = document.getElementById("mountains-layer");
-      if (mountainsLayerEl) {
-        const mRect = mountainsLayerEl.getBoundingClientRect();
-        if (e.clientY >= mRect.top && e.clientY <= mRect.bottom) {
-          const svgX = ((e.clientX - mRect.left) / mRect.width) * 1440;
-          const svgY = ((e.clientY - mRect.top) / mRect.height) * 320;
-          for (let idx = 0; idx < TREE_POSITIONS.length; idx++) {
-            const tp = TREE_POSITIONS[idx];
-            if (Math.hypot(svgX - tp.x, svgY - (tp.y - 16)) < 28) {
-              playTreeRustleSE();
-              const treeEl = document.querySelector(`.tree-group[data-tree-idx="${idx}"]`);
-              if (treeEl) {
-                treeEl.classList.remove("tree-rustle");
-                void treeEl.offsetWidth;
-                treeEl.classList.add("tree-rustle");
-              }
-              break;
-            }
-          }
+      // C) 山の稜線の木をクリックしたか判定（SVGの実際の画面座標で正確に判定）
+      const treeGroups = document.querySelectorAll(".tree-group");
+      for (let treeEl of treeGroups) {
+        const tRect = treeEl.getBoundingClientRect();
+        if (
+          e.clientX >= tRect.left - 10 &&
+          e.clientX <= tRect.right + 10 &&
+          e.clientY >= tRect.top - 10 &&
+          e.clientY <= tRect.bottom + 10
+        ) {
+          playTreeRustleSE();
+          treeEl.classList.remove("tree-rustle");
+          void treeEl.offsetWidth;
+          treeEl.classList.add("tree-rustle");
+          break;
         }
       }
 
@@ -2410,6 +2393,22 @@
         }
       }
     });
+
+    // ==========================================
+    // ▼ 10. すべての準備が整ってから初期化実行 ▼
+    // ==========================================
+    applySeasonVisuals();
+    loadLatestVideo();
+    updateSkyColor();
+    fetchWeatherByCoords(35.68, 139.76, "東京");
+    scheduleThunder();
+    animateSkyInteractive();
+    animateWeather();
+
+    setInterval(updateSkyColor, 10000);
+    setInterval(spawnBirdGroup, 9000);
+    setTimeout(spawnBirdGroup, 2000);
+    setInterval(spawnShootingStar, 7500);
   </script>
 
 </body>
