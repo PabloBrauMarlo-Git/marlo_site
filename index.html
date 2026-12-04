@@ -23,7 +23,7 @@
       min-height: 120vh;
     }
 
-    /* ▼ 空の天体（星・太陽・月・雲）レイヤー ▼ */
+    /* ▼ 空の天体（星・太陽・月・雲・山並み）レイヤー ▼ */
     .sky-objects {
       position: fixed;
       top: 0;
@@ -35,7 +35,7 @@
       overflow: hidden;
     }
 
-    /* 雨・雪・落ち葉用のキャンバス */
+    /* 雨・雪・桜・青葉・落ち葉用のキャンバス */
     #weather-canvas {
       position: fixed;
       top: 0;
@@ -68,7 +68,7 @@
       100% { opacity: 1; transform: scale(1.15); }
     }
 
-    /* 太陽と月（月を少し小さく・淡い色にして太陽と区別しやすく） */
+    /* 太陽と月 */
     .celestial-body {
       position: absolute;
       border-radius: 50%;
@@ -157,6 +157,26 @@
     @keyframes drift {
       from { transform: translateX(-220px); }
       to { transform: translateX(calc(100vw + 220px)); }
+    }
+
+    /* 背景の山並みレイヤー */
+    .mountains-layer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 36vh;
+      min-height: 180px;
+      max-height: 340px;
+      transition: filter 0.6s ease;
+    }
+    .mountains-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .mountains-layer path {
+      transition: fill 0.6s ease, opacity 0.6s ease;
     }
     /* ▲ 空の天体レイヤーここまで ▲ */
 
@@ -349,7 +369,7 @@
       gap: 6px;
       margin-top: 8px;
     }
-    .weather-chip, .hat-chip {
+    .weather-chip, .hat-chip, .season-chip {
       background: #f3f4f6;
       border: 2px solid #222;
       border-radius: 8px;
@@ -358,7 +378,7 @@
       font-size: 0.8rem;
       cursor: pointer;
     }
-    .weather-chip.active, .hat-chip.active {
+    .weather-chip.active, .hat-chip.active, .season-chip.active {
       background: #fde047;
     }
 
@@ -418,7 +438,7 @@
 </head>
 <body>
 
-  <!-- 空の天体・雲・星レイヤー -->
+  <!-- 空の天体・雲・星・山並みレイヤー -->
   <div id="sky-objects" class="sky-objects">
     <div id="stars-layer" class="stars-layer"></div>
     <div id="sun" class="celestial-body sun"></div>
@@ -430,9 +450,24 @@
       <div class="cloud cloud-4 extra-cloud"></div>
       <div class="cloud cloud-5 extra-cloud"></div>
     </div>
+
+    <!-- 季節で色や雪化粧が変わる背景の山並み -->
+    <div id="mountains-layer" class="mountains-layer">
+      <svg viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 奥の山並み -->
+        <path id="mountain-back" d="M0,320 L0,190 L180,85 L370,175 L590,65 L820,165 L1060,75 L1270,160 L1440,105 L1440,320 Z" fill="#68b078"/>
+        <!-- 奥の山の雪化粧（冬のみ表示） -->
+        <path id="mountain-back-snow" style="display: none;" d="M126,115 L180,85 L238,113 L214,126 L196,114 L180,130 L163,115 L144,125 Z M525,98 L590,65 L655,95 L630,110 L612,96 L590,115 L568,97 L546,108 Z M995,102 L1060,75 L1122,98 L1100,112 L1080,100 L1060,118 L1038,101 L1016,112 Z" fill="#f8fafc"/>
+
+        <!-- 手前の山並み -->
+        <path id="mountain-front" d="M0,320 L0,235 L240,125 L480,220 L740,110 L1010,215 L1250,130 L1440,205 L1440,320 Z" fill="#468f58"/>
+        <!-- 手前の山の雪化粧（冬のみ表示） -->
+        <path id="mountain-front-snow" style="display: none;" d="M172,156 L240,125 L312,154 L285,170 L264,155 L240,175 L216,156 L194,168 Z M665,142 L740,110 L815,140 L788,158 L764,142 L740,164 L715,144 L690,156 Z M1180,155 L1250,130 L1318,156 L1292,170 L1272,157 L1250,174 L1228,158 L1204,168 Z" fill="#ffffff"/>
+      </svg>
+    </div>
   </div>
 
-  <!-- 雨粒・水しぶき・雪・落ち葉アニメーション用キャンバス -->
+  <!-- 雨粒・水しぶき・雪・桜・青葉・落ち葉アニメーション用キャンバス -->
   <canvas id="weather-canvas"></canvas>
 
   <header>
@@ -489,6 +524,18 @@
 
       <hr class="settings-divider">
 
+      <h3>⛰️ 季節設定（山・クリック演出）</h3>
+      <p id="season-display" style="font-weight: bold; font-size: 0.85rem;">季節: 自動判定中...</p>
+      <div class="weather-grid">
+        <button class="season-chip" data-season="spring" onclick="setManualSeason('spring')">🌸 春（桜）</button>
+        <button class="season-chip" data-season="summer" onclick="setManualSeason('summer')">🌿 夏（青葉）</button>
+        <button class="season-chip" data-season="autumn" onclick="setManualSeason('autumn')">🍁 秋（落ち葉）</button>
+        <button class="season-chip" data-season="winter" onclick="setManualSeason('winter')">❄️ 冬（雪）</button>
+      </div>
+      <button class="panel-btn green" onclick="resetToAutoSeason()">📅 今の月の季節に戻す</button>
+
+      <hr class="settings-divider">
+
       <h3>⏰ 空の時間設定</h3>
       <p id="time-display" style="font-weight: bold; font-size: 0.85rem;">現在: リアルタイム</p>
       <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="0.2" value="12">
@@ -510,7 +557,7 @@
       <hr class="settings-divider">
 
       <h3>✨ エフェクト表示</h3>
-      <button id="effect-toggle-btn" class="panel-btn purple" onclick="toggleWeatherEffects()">雨・雪エフェクト: ON</button>
+      <button id="effect-toggle-btn" class="panel-btn purple" onclick="toggleWeatherEffects()">雨・雪・季節エフェクト: ON</button>
     </div>
     <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
   </div>
@@ -694,13 +741,86 @@
       document.getElementById("hat-ushanka-back").style.display = (hatType === "ushanka") ? "inline" : "none";
       document.getElementById("hat-ushanka-front").style.display = (hatType === "ushanka") ? "inline" : "none";
 
-      // 帽子を変えたときに、前の帽子の位置に残っていた雪・落ち葉をリセット
+      // 帽子を変えたときに、前の帽子の位置に残っていた雪・葉っぱ・花びらをリセット
       settledSnow = settledSnow.filter(s => s.target !== "ball");
       settledLeaves = settledLeaves.filter(l => l.target !== "ball");
 
       document.querySelectorAll(".hat-chip").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.hat === hatType);
       });
+    }
+
+    // ▼ 0.5 四季システム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪 ＋ 背景の山並み連動） ▼
+    let customSeason = null; // null のときは今の月から自動判定
+    let currentSeason = "spring";
+
+    const SEASON_COLORS = {
+      spring: ["#ffb7c5", "#ffc8d6", "#ff9ebb", "#ffdbe4", "#ffa8c5"], // 桜の花びら
+      summer: ["#4ade80", "#22c55e", "#16a34a", "#86efac", "#10b981"], // 青葉（新緑）
+      autumn: ["#e63946", "#f4a261", "#e9c46a", "#d95d39", "#c84b31"]  // 落ち葉（紅葉）
+    };
+
+    const MOUNTAIN_PALETTES = {
+      spring: { back: "#69b879", front: "#489859", snow: false },
+      summer: { back: "#3c8d52", front: "#256d3b", snow: false },
+      autumn: { back: "#c96236", front: "#9e3f24", snow: false },
+      winter: { back: "#6b7d94", front: "#4b5b70", snow: true }
+    };
+
+    function getAutoSeason() {
+      const month = new Date().getMonth() + 1;
+      if (month >= 3 && month <= 5) return "spring";
+      if (month >= 6 && month <= 8) return "summer";
+      if (month >= 9 && month <= 11) return "autumn";
+      return "winter";
+    }
+
+    function applySeasonVisuals() {
+      const activeSeason = customSeason || getAutoSeason();
+      currentSeason = activeSeason;
+
+      const labels = {
+        spring: "🌸 春（桜）",
+        summer: "🌿 夏（青葉）",
+        autumn: "🍁 秋（落ち葉）",
+        winter: "❄️ 冬（雪）"
+      };
+      const seasonDisplay = document.getElementById("season-display");
+      if (seasonDisplay) {
+        seasonDisplay.textContent = customSeason
+          ? `手動設定: ${labels[activeSeason]}`
+          : `季節: 自動 (${labels[activeSeason]})`;
+      }
+
+      document.querySelectorAll(".season-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.season === activeSeason);
+      });
+
+      // 山並みの色と雪化粧を更新
+      const palette = MOUNTAIN_PALETTES[activeSeason];
+      const backEl = document.getElementById("mountain-back");
+      const frontEl = document.getElementById("mountain-front");
+      const backSnowEl = document.getElementById("mountain-back-snow");
+      const frontSnowEl = document.getElementById("mountain-front-snow");
+
+      if (backEl && frontEl) {
+        backEl.setAttribute("fill", palette.back);
+        frontEl.setAttribute("fill", palette.front);
+      }
+      if (backSnowEl && frontSnowEl) {
+        backSnowEl.style.display = palette.snow ? "inline" : "none";
+        frontSnowEl.style.display = palette.snow ? "inline" : "none";
+      }
+    }
+
+    function setManualSeason(season) {
+      customSeason = season;
+      applySeasonVisuals();
+    }
+
+    function resetToAutoSeason() {
+      customSeason = null;
+      applySeasonVisuals();
     }
 
     // ▼ 1. YouTube最新動画の自動取得 ▼
@@ -754,7 +874,7 @@
       starsLayer.appendChild(star);
     }
 
-    // ▼ 3. 雨・雪・落ち葉のキャンバスシステム ▼
+    // ▼ 3. 雨・雪・桜・青葉・落ち葉のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
     let raindrops = [];
@@ -770,7 +890,6 @@
     const SNOW_MELT_DURATION = 15000;
     const MAX_SETTLED_LEAVES = 200;
     const LEAF_FADE_DURATION = 15000;
-    const LEAF_COLORS = ["#e63946", "#f4a261", "#e9c46a", "#d95d39", "#c84b31"];
 
     function resizeWeatherCanvas() {
       weatherCanvas.width = window.innerWidth;
@@ -808,51 +927,63 @@
       settledLeaves.push(leafObj);
     }
 
-    function drawLeafShape(ctx, x, y, size, angle, color, alpha) {
+    // 季節ごとの形（春＝桜の花びら、夏＝青葉、秋＝落ち葉）を描画
+    function drawLeafOrPetalShape(ctx, x, y, size, angle, color, alpha, kind) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(-size, 0);
-      ctx.quadraticCurveTo(0, -size * 0.75, size, 0);
-      ctx.quadraticCurveTo(0, size * 0.75, -size, 0);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(70, 30, 10, 0.35)";
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(-size * 0.7, 0);
-      ctx.lineTo(size * 0.7, 0);
-      ctx.stroke();
+
+      if (kind === "spring") {
+        // 桜の花びら（先端にV字の切れ込みが入った形）
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.85, 0);
+        ctx.quadraticCurveTo(-size * 0.1, -size * 0.65, size * 0.9, -size * 0.35);
+        ctx.lineTo(size * 0.52, 0);
+        ctx.lineTo(size * 0.9, size * 0.35);
+        ctx.quadraticCurveTo(-size * 0.1, size * 0.65, -size * 0.85, 0);
+        ctx.fill();
+      } else {
+        // 青葉（夏）・落ち葉（秋）の葉っぱの形＋葉脈
+        ctx.beginPath();
+        ctx.moveTo(-size, 0);
+        ctx.quadraticCurveTo(0, -size * 0.75, size, 0);
+        ctx.quadraticCurveTo(0, size * 0.75, -size, 0);
+        ctx.fill();
+
+        ctx.strokeStyle = kind === "summer" ? "rgba(15, 80, 35, 0.32)" : "rgba(70, 30, 10, 0.35)";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.7, 0);
+        ctx.lineTo(size * 0.7, 0);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
 
-    // 帽子＋ポーランドボール本体の当たり判定（帽子を被っているときは帽子の上にも積もる）
+    // 帽子＋ポーランドボール本体の当たり判定
     function checkHatOrBallCollision(x, prevY, y, ballCenterX, ballCenterY, ballRadius) {
       const dx = x - ballCenterX;
       const r = ballRadius;
 
       if (currentHat === "tophat") {
-        // シルクハットの平らな頭頂部（わずかに右下がり）
         if (Math.abs(dx) <= r * 0.56) {
           const topY = ballCenterY - r * 1.66 + dx * 0.1;
           if (prevY <= topY + 6 && y >= topY) return { hit: true, landY: topY };
         }
-        // シルクハットのツバ（左右に突き出た部分）
         if (Math.abs(dx) > r * 0.56 && Math.abs(dx) <= r * 1.05) {
           const brimY = ballCenterY - r * 0.88 + dx * 0.1;
           if (prevY <= brimY + 6 && y >= brimY) return { hit: true, landY: brimY };
         }
       } else if (currentHat === "pickelhaube") {
-        // ピッケルハウベの丸いドームとツバ
         if (Math.abs(dx) <= r * 0.92) {
           const norm = dx / (r * 0.92);
           const domeY = ballCenterY - r * 0.65 - Math.sqrt(Math.max(0, 1 - norm * norm)) * (r * 0.75);
           if (prevY <= domeY + 6 && y >= domeY) return { hit: true, landY: domeY };
         }
       } else if (currentHat === "santa") {
-        // サンタ帽の斜めラインと右側のポンポン
         if (dx >= -r * 0.85 && dx <= r * 1.15) {
           let santaY;
           if (dx <= r * 0.35) {
@@ -864,7 +995,6 @@
           if (prevY <= santaY + 6 && y >= santaY) return { hit: true, landY: santaY };
         }
       } else if (currentHat === "ushanka") {
-        // ウシャンカのモコモコ頭頂部
         if (Math.abs(dx) <= r * 0.96) {
           const norm = dx / (r * 0.96);
           const ushankaY = ballCenterY - r * 0.78 - Math.sqrt(Math.max(0, 1 - norm * norm)) * (r * 0.62);
@@ -872,7 +1002,6 @@
         }
       }
 
-      // ポーランドボール本体の丸い頭
       const distToBall = Math.hypot(dx, y - ballCenterY);
       if (distToBall <= r && y <= ballCenterY - 4) {
         return { hit: true, landY: y };
@@ -1096,7 +1225,7 @@
         }
       }
 
-      // 3. 落ち葉の描画
+      // 3. 桜・青葉・落ち葉の描画
       if (fallingLeaves.length > 0 || settledLeaves.length > 0) {
         for (let i = fallingLeaves.length - 1; i >= 0; i--) {
           const lf = fallingLeaves[i];
@@ -1112,7 +1241,7 @@
               fallingLeaves.splice(i, 1);
               continue;
             }
-            drawLeafShape(ctx, lf.x, lf.y, lf.size, lf.angle, lf.color, lf.life);
+            drawLeafOrPetalShape(ctx, lf.x, lf.y, lf.size, lf.angle, lf.color, lf.life, lf.kind);
             continue;
           }
 
@@ -1131,6 +1260,7 @@
               size: lf.size,
               angle: (Math.random() - 0.5) * 0.5,
               color: lf.color,
+              kind: lf.kind,
               born: now
             });
             landed = true;
@@ -1147,6 +1277,7 @@
                   size: lf.size,
                   angle: (Math.random() - 0.5) * 0.3,
                   color: lf.color,
+                  kind: lf.kind,
                   born: now
                 });
                 landed = true;
@@ -1160,7 +1291,7 @@
             continue;
           }
 
-          drawLeafShape(ctx, lf.x, lf.y, lf.size, lf.angle, lf.color, 0.95);
+          drawLeafOrPetalShape(ctx, lf.x, lf.y, lf.size, lf.angle, lf.color, 0.95, lf.kind);
         }
 
         for (let i = settledLeaves.length - 1; i >= 0; i--) {
@@ -1183,7 +1314,7 @@
             drawY = rect.top;
           }
 
-          drawLeafShape(ctx, drawX, drawY, sl.size, sl.angle, sl.color, Math.min(0.95, lifeRatio * 1.4));
+          drawLeafOrPetalShape(ctx, drawX, drawY, sl.size, sl.angle, sl.color, Math.min(0.95, lifeRatio * 1.4), sl.kind);
         }
       }
 
@@ -1194,12 +1325,12 @@
       weatherEffectsEnabled = !weatherEffectsEnabled;
       const btn = document.getElementById("effect-toggle-btn");
       if (weatherEffectsEnabled) {
-        btn.textContent = "雨・雪エフェクト: ON";
+        btn.textContent = "雨・雪・季節エフェクト: ON";
         btn.classList.remove("off");
         btn.classList.add("purple");
         initWeatherParticles(currentWeather);
       } else {
-        btn.textContent = "雨・雪エフェクト: OFF";
+        btn.textContent = "雨・雪・季節エフェクト: OFF";
         btn.classList.remove("purple");
         btn.classList.add("off");
         raindrops = [];
@@ -1212,7 +1343,7 @@
       }
     }
 
-    // ▼ 4. 時間＆天気システム（朝焼け・夕焼けを短い時間にして昼間の青空を長くキープ） ▼
+    // ▼ 4. 時間＆天気システム（背景の山並みの昼夜明るさ連動つき） ▼
     let customHour = null;
     let currentWeather = "clear";
     let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
@@ -1224,6 +1355,7 @@
     const sunEl = document.getElementById("sun");
     const moonEl = document.getElementById("moon");
     const cloudsLayer = document.getElementById("clouds-layer");
+    const mountainsLayer = document.getElementById("mountains-layer");
 
     const skyKeys = [
       { hour: 0,    top: [8, 12, 26],    bottom: [32, 46, 82] },
@@ -1325,14 +1457,23 @@
       }
 
       const isNight = (hours >= 18.5 || hours <= 5.5);
+      const isTwilight = (!isNight && (hours < 7.0 || hours > 16.3));
+
       if (isNight) {
         starsLayer.style.opacity = currentWeather === "clear" ? 1 : 0;
         cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.3)" : "brightness(0.45)";
         cloudsLayer.style.opacity = 0.6;
+        mountainsLayer.style.filter = "brightness(0.32)";
+      } else if (isTwilight) {
+        starsLayer.style.opacity = 0;
+        cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.55)" : "brightness(0.85)";
+        cloudsLayer.style.opacity = 0.9;
+        mountainsLayer.style.filter = currentWeather === "rain" ? "brightness(0.55)" : "brightness(0.72) sepia(0.18)";
       } else {
         starsLayer.style.opacity = 0;
         cloudsLayer.style.filter = currentWeather === "rain" ? "brightness(0.65)" : "brightness(1)";
         cloudsLayer.style.opacity = 1;
+        mountainsLayer.style.filter = currentWeather === "rain" ? "brightness(0.72)" : "brightness(1)";
       }
     }
 
@@ -1395,6 +1536,7 @@
       fetchWeatherByCoords(savedCoords.lat, savedCoords.lon, savedCoords.label);
     }
 
+    applySeasonVisuals();
     fetchWeatherByCoords(35.68, 139.76, "東京");
     animateWeather();
 
@@ -1463,7 +1605,7 @@
         }
       }
 
-      // 頭や帽子に乗っている落ち葉も吹き飛ばす
+      // 頭や帽子に乗っている桜・青葉・落ち葉も吹き飛ばす
       for (let i = settledLeaves.length - 1; i >= 0; i--) {
         if (settledLeaves[i].target === "ball") {
           const sl = settledLeaves[i];
@@ -1479,6 +1621,7 @@
             angle: sl.angle,
             vAngle: (Math.random() - 0.5) * 0.25,
             color: sl.color,
+            kind: sl.kind,
             flung: true,
             life: 1.0
           });
@@ -1529,12 +1672,12 @@
       if (e.touches.length > 0) lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    // ▼ 6. クリックした場所に雪または落ち葉を出す（設定パネル・ポーランドボール以外） ▼
+    // ▼ 6. クリックした場所に四季ごとのアイテム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪）を出す ▼
     window.addEventListener("click", (e) => {
       if (!weatherEffectsEnabled) return;
       if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot")) return;
 
-      if (currentWeather === "snow") {
+      if (currentWeather === "snow" || currentSeason === "winter") {
         for (let i = 0; i < 5; i++) {
           snowflakes.push({
             x: e.clientX + (Math.random() - 0.5) * 24,
@@ -1546,16 +1689,18 @@
           });
         }
       } else {
+        const palette = SEASON_COLORS[currentSeason] || SEASON_COLORS.summer;
         for (let i = 0; i < 3; i++) {
           fallingLeaves.push({
             x: e.clientX + (Math.random() - 0.5) * 30,
             y: e.clientY + (Math.random() - 0.5) * 16,
             vy: 1.2 + Math.random() * 1.1,
             phase: Math.random() * Math.PI * 2,
-            size: 6.5 + Math.random() * 3.5,
+            size: (currentSeason === "spring" ? 5.5 : 6.5) + Math.random() * 3.2,
             angle: Math.random() * Math.PI * 2,
             vAngle: (Math.random() - 0.5) * 0.08,
-            color: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)],
+            color: palette[Math.floor(Math.random() * palette.length)],
+            kind: currentSeason,
             flung: false
           });
         }
