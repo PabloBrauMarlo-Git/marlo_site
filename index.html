@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+html_code = """<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
@@ -23,7 +23,7 @@
       min-height: 120vh;
     }
 
-    /* ▼ 空の天体（星・太陽・月・雲・山並み）レイヤー ▼ */
+    /* ▼ 空の天体（星・太陽・月・雲・虹・稲妻・山・木）レイヤー ▼ */
     .sky-objects {
       position: fixed;
       top: 0;
@@ -35,6 +35,17 @@
       overflow: hidden;
     }
 
+    /* 鳥・流れ星用のインタラクティブキャンバス */
+    #sky-interactive-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
     /* 雨・雪・桜・青葉・落ち葉用のキャンバス */
     #weather-canvas {
       position: fixed;
@@ -43,6 +54,59 @@
       width: 100%;
       height: 100%;
       z-index: 500;
+      pointer-events: none;
+    }
+
+    /* 雷の画面フラッシュ演出 */
+    .lightning-flash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(240, 248, 255, 0.72);
+      z-index: 450;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.08s ease-out;
+    }
+
+    /* 稲妻のシルエット */
+    .lightning-bolt {
+      position: absolute;
+      top: 4%;
+      width: 140px;
+      height: 62vh;
+      opacity: 0;
+      pointer-events: none;
+      filter: drop-shadow(0 0 14px rgba(200, 230, 255, 0.95));
+      transition: opacity 0.08s ease-out;
+    }
+
+    /* 虹（雨上がりに出現） */
+    .rainbow-arc {
+      position: absolute;
+      bottom: 8vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 125vw;
+      max-width: 1500px;
+      height: 65vh;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+      background: radial-gradient(
+        ellipse at 50% 100%,
+        transparent 52%,
+        rgba(148, 0, 211, 0.16) 54%,
+        rgba(75, 0, 130, 0.18) 56%,
+        rgba(0, 110, 255, 0.20) 58%,
+        rgba(0, 200, 83, 0.20) 60%,
+        rgba(255, 235, 59, 0.22) 62%,
+        rgba(255, 152, 0, 0.22) 64%,
+        rgba(244, 67, 54, 0.20) 66%,
+        transparent 68%
+      );
+      opacity: 0;
+      transition: opacity 2.5s ease;
       pointer-events: none;
     }
 
@@ -159,7 +223,7 @@
       to { transform: translateX(calc(100vw + 220px)); }
     }
 
-    /* 背景の山並みレイヤー */
+    /* 背景の山並み＆木々レイヤー */
     .mountains-layer {
       position: absolute;
       bottom: 0;
@@ -175,8 +239,22 @@
       height: 100%;
       display: block;
     }
-    .mountains-layer path {
+    .mountains-layer path,
+    .mountains-layer polygon {
       transition: fill 0.6s ease, opacity 0.6s ease;
+    }
+    .tree-group {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+    }
+    @keyframes treeRustle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(4deg); }
+      50% { transform: rotate(-3.5deg); }
+      75% { transform: rotate(2.5deg); }
+    }
+    .tree-rustle {
+      animation: treeRustle 0.65s ease-in-out;
     }
     /* ▲ 空の天体レイヤーここまで ▲ */
 
@@ -438,11 +516,18 @@
 </head>
 <body>
 
-  <!-- 空の天体・雲・星・山並みレイヤー -->
+  <!-- 空の天体・雲・星・虹・稲妻・山・木レイヤー -->
   <div id="sky-objects" class="sky-objects">
     <div id="stars-layer" class="stars-layer"></div>
+    <div id="rainbow-arc" class="rainbow-arc"></div>
     <div id="sun" class="celestial-body sun"></div>
     <div id="moon" class="celestial-body moon"></div>
+
+    <!-- 稲妻のSVGシルエット -->
+    <svg id="lightning-bolt" class="lightning-bolt" viewBox="0 0 100 300" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="56,0 24,115 52,115 16,235 46,235 8,300 72,188 44,188 82,82 52,82" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2"/>
+    </svg>
+
     <div id="clouds-layer" class="clouds-layer">
       <div class="cloud cloud-1"></div>
       <div class="cloud cloud-2"></div>
@@ -451,9 +536,9 @@
       <div class="cloud cloud-5 extra-cloud"></div>
     </div>
 
-    <!-- 季節で色や雪化粧が変わる背景の山並み -->
+    <!-- 季節で色や雪化粧が変わる背景の山並み＆稜線の木々 -->
     <div id="mountains-layer" class="mountains-layer">
-      <svg viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <svg id="mountains-svg" viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
         <!-- 奥の山並み -->
         <path id="mountain-back" d="M0,320 L0,190 L180,85 L370,175 L590,65 L820,165 L1060,75 L1270,160 L1440,105 L1440,320 Z" fill="#68b078"/>
         <!-- 奥の山の雪化粧（冬のみ表示） -->
@@ -463,9 +548,18 @@
         <path id="mountain-front" d="M0,320 L0,235 L240,125 L480,220 L740,110 L1010,215 L1250,130 L1440,205 L1440,320 Z" fill="#468f58"/>
         <!-- 手前の山の雪化粧（冬のみ表示） -->
         <path id="mountain-front-snow" style="display: none;" d="M172,156 L240,125 L312,154 L285,170 L264,155 L240,175 L216,156 L194,168 Z M665,142 L740,110 L815,140 L788,158 L764,142 L740,164 L715,144 L690,156 Z M1180,155 L1250,130 L1318,156 L1292,170 L1272,157 L1250,174 L1228,158 L1204,168 Z" fill="#ffffff"/>
+
+        <!-- 山の稜線に並ぶ木々（JSで季節に合わせて生成） -->
+        <g id="mountain-trees"></g>
       </svg>
     </div>
   </div>
+
+  <!-- 雷フラッシュオーバーレイ -->
+  <div id="lightning-flash" class="lightning-flash"></div>
+
+  <!-- 空を飛ぶ鳥＆流れ星アニメーション用キャンバス -->
+  <canvas id="sky-interactive-canvas"></canvas>
 
   <!-- 雨粒・水しぶき・雪・桜・青葉・落ち葉アニメーション用キャンバス -->
   <canvas id="weather-canvas"></canvas>
@@ -513,6 +607,15 @@
   <!-- 左下の設定ボタン＆パネル -->
   <div class="settings-wrapper">
     <div id="settings-panel" class="settings-panel">
+      <h3>🔊 サウンド設定</h3>
+      <button id="sound-toggle-btn" class="panel-btn off" onclick="toggleSound()">🔇 サウンド: OFF（クリックでON）</button>
+      <div style="margin-top: 6px; font-size: 0.8rem; font-weight: bold;">
+        音量: <span id="volume-label">50%</span>
+        <input id="volume-slider" class="time-slider" type="range" min="0" max="1" step="0.05" value="0.5">
+      </div>
+
+      <hr class="settings-divider">
+
       <h3>🎩 帽子（着せ替え）</h3>
       <div class="weather-grid">
         <button class="hat-chip active" data-hat="none" onclick="setHat('none')">なし</button>
@@ -524,7 +627,7 @@
 
       <hr class="settings-divider">
 
-      <h3>⛰️ 季節設定（山・クリック演出）</h3>
+      <h3>⛰️ 季節設定（山・木・クリック演出）</h3>
       <p id="season-display" style="font-weight: bold; font-size: 0.85rem;">季節: 自動判定中...</p>
       <div class="weather-grid">
         <button class="season-chip" data-season="spring" onclick="setManualSeason('spring')">🌸 春（桜）</button>
@@ -548,7 +651,7 @@
       <div class="weather-grid">
         <button class="weather-chip" data-weather="clear" onclick="setManualWeather('clear')">☀️ 晴れ</button>
         <button class="weather-chip" data-weather="cloudy" onclick="setManualWeather('cloudy')">☁️ くもり</button>
-        <button class="weather-chip" data-weather="rain" onclick="setManualWeather('rain')">☔ 雨</button>
+        <button class="weather-chip" data-weather="rain" onclick="setManualWeather('rain')">☔ 雨（雷あり）</button>
         <button class="weather-chip" data-weather="snow" onclick="setManualWeather('snow')">⛄ 雪</button>
       </div>
       <button class="panel-btn green" onclick="useCurrentLocationWeather()">📍 現在地の天気に合わせる</button>
@@ -562,7 +665,7 @@
     <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
   </div>
 
-  <!-- 右下に常駐するポーランドボール（3層レイヤー構造：ウシャンカ耳当て後ろ → 本体 → 帽子前面） -->
+  <!-- 右下に常駐するポーランドボール -->
   <div class="floating-mascot">
     <div id="ball-speech" class="speech-bubble"></div>
     <div id="polandball-box" class="custom-character" onclick="bounceBall(this)">
@@ -602,7 +705,7 @@
         <g transform="translate(-206.34221,-149.34753)">
           <g data-paper-data="{&quot;isPaintingLayer&quot;:true}" fill-rule="nonzero" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" style="mix-blend-mode: normal">
 
-            <!-- 【レイヤー1：一番奥】ウシャンカの耳当て（ポーランドボールより後ろ） -->
+            <!-- 【レイヤー1：一番奥】ウシャンカの耳当て -->
             <g id="hat-ushanka-back" style="display: none;" transform="translate(0, 6)">
               <path d="M272.56694,194.48051c-7.64812,-11.38583 -13.52461,-32.43929 -13.52461,-32.43929l9.32746,-4.60337c0,0 8.15978,11.01045 9.20562,15.39165c1.25719,5.26665 3.80838,15.27132 2.56941,20.62725c-0.95441,4.1258 -5.8213,3.63879 -7.57788,1.02375z" fill="#b9b9b9" stroke="none" stroke-width="0"/>
               <path d="M274.03962,190.95374c-0.28026,0.55369 -4.55039,2.09884 -4.86511,1.58359c-0.13081,-0.21415 1.23387,-8.67331 -0.58698,-14.8308c-1.83857,-6.21741 -5.26102,-11.93348 -5.01373,-12.09752c1.03111,-0.68398 2.00959,-0.77949 3.3532,-1.17812c0.99981,-0.29663 1.77896,0.02356 2.39727,0.66272c0.0183,-0.00436 0.03664,-0.00822 0.05499,-0.0116c0.80016,-0.72587 2.29398,0.67501 1.72146,1.43532c-0.09134,0.12131 -0.28481,0.86997 -0.40626,0.9856c0.15684,0.41582 0.29471,0.83855 0.41826,1.24517c1.11521,0.03527 1.8744,0.60734 1.32734,2.05315c-0.03526,0.09318 -0.12174,0.18045 -0.24277,0.26183c0.2038,0.12044 0.41887,0.25929 0.53965,0.40051c0.35345,0.12851 0.65161,0.42944 0.77742,0.83536c0.05707,0.18415 0.07268,0.37052 0.05226,0.54776c0.42125,0.06821 0.80359,0.20971 1.10005,0.43613c1.06609,0.81422 0.54925,1.75879 -0.35107,2.34686c1.11639,0.23997 1.37665,1.70765 0.6345,2.30534c0.04222,0.13265 0.07909,0.26811 0.11117,0.40602c0.26575,0.07431 0.52338,0.23434 0.77209,0.54351c0.62586,0.778 0.22303,2.11663 -0.60072,2.48596c-0.00433,0.10335 -0.00909,0.20672 -0.01407,0.30999c0.61052,-0.17951 1.26615,0.20246 1.46987,0.85976c0.0098,0.0316 0.01837,0.06325 0.02575,0.09493c0.56806,0.65668 -0.26456,2.11884 -1.29279,2.7053c-0.01962,0.036 -0.04043,0.0726 -0.06249,0.10984l-0.31768,0.31687c0.07531,0.13661 0.13125,0.27553 0.16984,0.4161c0.4056,0.86596 0.54296,2.02632 -0.13672,2.47795c-0.16089,0.10691 -0.37168,0.13425 -0.6107,0.10076c-0.10072,0.14214 -0.20688,0.28157 -0.31612,0.41751c0.0822,0.61395 0.22672,1.11319 -0.10787,1.77421z" fill="#ead1b9" stroke="none" stroke-width="0.5"/>
@@ -645,7 +748,8 @@
                 <path d="M267.22073,188.34014c0,0 -13.94916,-4.66542 -14.37949,-7.17566c-0.42233,-2.46356 11.82109,-7.74836 11.82109,-7.74836" data-paper-data="{&quot;index&quot;:null}"/>
               </g>
             </g>
-            <!-- 【レイヤー3：一番手前】帽子（ピッケルハウベ・シルクハット・サンタ帽・ウシャンカの頭部分） -->
+
+            <!-- 【レイヤー3：一番手前】帽子 -->
             <g id="hat-pickelhaube" style="display: none;" transform="translate(0, -4)">
               <g>
                 <g>
@@ -729,8 +833,331 @@
       </svg>
     </div>
   </div>
+
   <script>
-    // ▼ 0. 帽子の着せ替えシステム ▼
+    // ▼ 0. Web Audio API サウンドエンジン（ぴよぴよ・葉擦れ音・雨音・雷鳴・各種SE） ▼
+    let audioCtx = null;
+    let masterGain = null;
+    let soundEnabled = false;
+    let soundVolume = 0.5;
+    let ambientNodes = null;
+    let birdChirpTimer = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = soundVolume;
+      masterGain.connect(audioCtx.destination);
+      startAmbientAudio();
+      scheduleBirdChirps();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("sound-toggle-btn");
+      if (soundEnabled) {
+        initAudio();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        masterGain.gain.setTargetAtTime(soundVolume, audioCtx.currentTime, 0.05);
+        btn.textContent = "🔊 サウンド: ON";
+        btn.classList.remove("off");
+        btn.classList.add("green");
+        playBirdChirp(true);
+      } else {
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+        }
+        btn.textContent = "🔇 サウンド: OFF（クリックでON）";
+        btn.classList.remove("green");
+        btn.classList.add("off");
+      }
+    }
+
+    document.getElementById("volume-slider").addEventListener("input", (e) => {
+      soundVolume = parseFloat(e.target.value);
+      document.getElementById("volume-label").textContent = `${Math.round(soundVolume * 100)}%`;
+      if (soundEnabled && masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(soundVolume, audioCtx.currentTime, 0.05);
+      }
+    });
+
+    // 環境音（木々がひしめき合う葉擦れ音 ＋ 雨音）のループ生成
+    function startAmbientAudio() {
+      if (!audioCtx || ambientNodes) return;
+
+      const bufferSize = audioCtx.sampleRate * 3;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        output[i] = (b0 + b1 + b2 + white * 0.18) * 0.45;
+      }
+
+      // 1) 木がひしめき合う葉擦れ音（バンドパス＋風の波LFO）
+      const rustleSource = audioCtx.createBufferSource();
+      rustleSource.buffer = noiseBuffer;
+      rustleSource.loop = true;
+
+      const rustleFilter = audioCtx.createBiquadFilter();
+      rustleFilter.type = "bandpass";
+      rustleFilter.frequency.value = 950;
+      rustleFilter.Q.value = 0.85;
+
+      const rustleGain = audioCtx.createGain();
+      rustleGain.gain.value = 0.07;
+
+      // 風の強弱の波を作るLFO
+      const windLfo = audioCtx.createOscillator();
+      windLfo.type = "sine";
+      windLfo.frequency.value = 0.16;
+      const windLfoGain = audioCtx.createGain();
+      windLfoGain.gain.value = 0.045;
+      windLfo.connect(windLfoGain);
+      windLfoGain.connect(rustleGain.gain);
+
+      rustleSource.connect(rustleFilter);
+      rustleFilter.connect(rustleGain);
+      rustleGain.connect(masterGain);
+
+      rustleSource.start();
+      windLfo.start();
+
+      // 2) 雨音（ローパスノイズ）
+      const rainSource = audioCtx.createBufferSource();
+      rainSource.buffer = noiseBuffer;
+      rainSource.loop = true;
+
+      const rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = "lowpass";
+      rainFilter.frequency.value = 1350;
+
+      const rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0;
+
+      rainSource.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(masterGain);
+      rainSource.start();
+
+      ambientNodes = { rustleGain, rainGain };
+      updateAmbientMix();
+    }
+
+    function updateAmbientMix() {
+      if (!audioCtx || !ambientNodes) return;
+      const now = audioCtx.currentTime;
+      if (currentWeather === "rain") {
+        ambientNodes.rainGain.gain.setTargetAtTime(0.24, now, 0.5);
+        ambientNodes.rustleGain.gain.setTargetAtTime(0.11, now, 0.5);
+      } else if (currentWeather === "snow") {
+        ambientNodes.rainGain.gain.setTargetAtTime(0, now, 0.5);
+        ambientNodes.rustleGain.gain.setTargetAtTime(0.05, now, 0.5);
+      } else {
+        ambientNodes.rainGain.gain.setTargetAtTime(0, now, 0.5);
+        ambientNodes.rustleGain.gain.setTargetAtTime(0.075, now, 0.5);
+      }
+    }
+
+    // リアルな小鳥の「ぴよぴよ」鳴き声合成
+    function playBirdChirp(force = false) {
+      if (!soundEnabled || !audioCtx) return;
+      const hours = getEffectiveHours();
+      const isNight = (hours >= 18.8 || hours <= 5.2);
+      if (!force && (isNight || currentWeather === "rain")) return;
+
+      const now = audioCtx.currentTime;
+      const syllables = 2 + Math.floor(Math.random() * 2); // 2〜3回「ぴよ・ぴよ」
+      const baseFreq = 2250 + Math.random() * 650;
+
+      for (let i = 0; i < syllables; i++) {
+        const startTime = now + i * (0.14 + Math.random() * 0.05);
+        const dur = 0.095 + Math.random() * 0.03;
+
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+
+        osc.type = "sine";
+        overtone.type = "triangle";
+
+        // 「ピィヨッ」と上がって下がるピッチカーブ
+        const fStart = baseFreq * (0.92 + Math.random() * 0.1);
+        const fPeak = fStart * (1.28 + Math.random() * 0.15);
+        const fEnd = fStart * 0.85;
+
+        osc.frequency.setValueAtTime(fStart, startTime);
+        osc.frequency.exponentialRampToValueAtTime(fPeak, startTime + dur * 0.42);
+        osc.frequency.exponentialRampToValueAtTime(fEnd, startTime + dur);
+
+        overtone.frequency.setValueAtTime(fStart * 2, startTime);
+        overtone.frequency.exponentialRampToValueAtTime(fPeak * 2, startTime + dur * 0.42);
+        overtone.frequency.exponentialRampToValueAtTime(fEnd * 2, startTime + dur);
+
+        const overtoneGain = audioCtx.createGain();
+        overtoneGain.gain.value = 0.18;
+
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(0.16, startTime + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+        osc.connect(env);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(env);
+        env.connect(masterGain);
+
+        osc.start(startTime);
+        overtone.start(startTime);
+        osc.stop(startTime + dur + 0.02);
+        overtone.stop(startTime + dur + 0.02);
+      }
+    }
+
+    function scheduleBirdChirps() {
+      if (birdChirpTimer) clearTimeout(birdChirpTimer);
+      const nextDelay = 3500 + Math.random() * 6500;
+      birdChirpTimer = setTimeout(() => {
+        playBirdChirp(false);
+        scheduleBirdChirps();
+      }, nextDelay);
+    }
+
+    // 木がひしめき合う音（クリック時ショートSE）
+    function playTreeRustleSE() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const bufferSize = Math.floor(audioCtx.sampleRate * 0.65);
+      const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.linearRampToValueAtTime(1750, now + 0.25);
+      filter.frequency.linearRampToValueAtTime(900, now + 0.65);
+      filter.Q.value = 1.1;
+
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.26, now + 0.12);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+      src.start(now);
+    }
+
+    // ポーランドボールの「ぽよんっ！」効果音
+    function playBounceSE() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(490, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.28);
+
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.28, now + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+      osc.connect(env);
+      env.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    // 葉っぱ・桜・雪を出すときの優しい音
+    function playLeafClickSE() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.type = "triangle";
+      const base = currentSeason === "winter" ? 880 : 620;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.08);
+
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.09, now + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      osc.connect(env);
+      env.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+
+    // 雷の「ゴロゴロ…ドーン！」音
+    function playThunderSE() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const dur = 2.4;
+      const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.04 * w) / 1.04;
+        data[i] = last * 3.5;
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(240, now);
+      filter.frequency.exponentialRampToValueAtTime(65, now + dur);
+
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.65, now + 0.08);
+      env.gain.linearRampToValueAtTime(0.35, now + 0.45);
+      env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+      src.start(now);
+    }
+
+    // 流れ星クリック時の「キラーン✨」音
+    function playStarChimeSE() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [1046.5, 1318.5, 1568.0, 2093.0];
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.055;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        env.gain.setValueAtTime(0.001, t);
+        env.gain.linearRampToValueAtTime(0.16, t + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(env);
+        env.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      });
+    }
+
+    // ▼ 0.5 帽子の着せ替えシステム ▼
     let currentHat = "none";
 
     function setHat(hatType) {
@@ -741,7 +1168,6 @@
       document.getElementById("hat-ushanka-back").style.display = (hatType === "ushanka") ? "inline" : "none";
       document.getElementById("hat-ushanka-front").style.display = (hatType === "ushanka") ? "inline" : "none";
 
-      // 帽子を変えたときに、前の帽子の位置に残っていた雪・葉っぱ・花びらをリセット
       settledSnow = settledSnow.filter(s => s.target !== "ball");
       settledLeaves = settledLeaves.filter(l => l.target !== "ball");
 
@@ -750,22 +1176,75 @@
       });
     }
 
-    // ▼ 0.5 四季システム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪 ＋ 背景の山並み連動） ▼
-    let customSeason = null; // null のときは今の月から自動判定
+    // ▼ 0.8 四季システム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪 ＋ 山並み＆木々連動） ▼
+    let customSeason = null;
     let currentSeason = "spring";
 
     const SEASON_COLORS = {
-      spring: ["#ffb7c5", "#ffc8d6", "#ff9ebb", "#ffdbe4", "#ffa8c5"], // 桜の花びら
-      summer: ["#4ade80", "#22c55e", "#16a34a", "#86efac", "#10b981"], // 青葉（新緑）
-      autumn: ["#e63946", "#f4a261", "#e9c46a", "#d95d39", "#c84b31"]  // 落ち葉（紅葉）
+      spring: ["#ffb7c5", "#ffc8d6", "#ff9ebb", "#ffdbe4", "#ffa8c5"],
+      summer: ["#4ade80", "#22c55e", "#16a34a", "#86efac", "#10b981"],
+      autumn: ["#e63946", "#f4a261", "#e9c46a", "#d95d39", "#c84b31"]
     };
 
     const MOUNTAIN_PALETTES = {
-      spring: { back: "#69b879", front: "#489859", snow: false },
-      summer: { back: "#3c8d52", front: "#256d3b", snow: false },
-      autumn: { back: "#c96236", front: "#9e3f24", snow: false },
-      winter: { back: "#6b7d94", front: "#4b5b70", snow: true }
+      spring: {
+        back: "#69b879", front: "#489859", snow: false,
+        trees: ["#3a8f4c", "#52ab62", "#f9a8d4", "#2f7a3f"]
+      },
+      summer: {
+        back: "#3c8d52", front: "#256d3b", snow: false,
+        trees: ["#1b5e2d", "#26733b", "#144922", "#2f8546"]
+      },
+      autumn: {
+        back: "#c96236", front: "#9e3f24", snow: false,
+        trees: ["#c83e2b", "#e07a2c", "#d99b26", "#8c2d19"]
+      },
+      winter: {
+        back: "#6b7d94", front: "#4b5b70", snow: true,
+        trees: ["#334659", "#42586e", "#283847", "#4f6880"]
+      }
     };
+
+    const TREE_POSITIONS = [
+      { x: 65, y: 205, s: 0.9 },
+      { x: 120, y: 180, s: 1.1 },
+      { x: 165, y: 159, s: 0.85 },
+      { x: 310, y: 154, s: 1.05 },
+      { x: 365, y: 176, s: 1.2 },
+      { x: 425, y: 200, s: 0.95 },
+      { x: 540, y: 196, s: 1.1 },
+      { x: 605, y: 168, s: 0.9 },
+      { x: 830, y: 145, s: 1.0 },
+      { x: 895, y: 170, s: 1.25 },
+      { x: 965, y: 198, s: 0.95 },
+      { x: 1065, y: 195, s: 1.1 },
+      { x: 1125, y: 174, s: 0.9 },
+      { x: 1330, y: 162, s: 1.15 },
+      { x: 1390, y: 186, s: 1.0 }
+    ];
+
+    function renderMountainTrees(season) {
+      const container = document.getElementById("mountain-trees");
+      if (!container) return;
+      const palette = MOUNTAIN_PALETTES[season];
+      let html = "";
+
+      TREE_POSITIONS.forEach((t, idx) => {
+        const color = palette.trees[idx % palette.trees.length];
+        const snowCap = palette.snow
+          ? `<polygon points="0,-34 -7,-20 7,-20" fill="#f8fafc"/><polygon points="0,-24 -10,-10 10,-10" fill="#f8fafc"/>`
+          : "";
+        html += `
+          <g class="tree-group" data-tree-idx="${idx}" transform="translate(${t.x}, ${t.y}) scale(${t.s})">
+            <rect x="-2.2" y="-4" width="4.4" height="8" fill="#4a3219"/>
+            <polygon points="0,-34 -11,-15 11,-15" fill="${color}"/>
+            <polygon points="0,-23 -14,-2 14,-2" fill="${color}"/>
+            ${snowCap}
+          </g>
+        `;
+      });
+      container.innerHTML = html;
+    }
 
     function getAutoSeason() {
       const month = new Date().getMonth() + 1;
@@ -796,7 +1275,6 @@
         btn.classList.toggle("active", btn.dataset.season === activeSeason);
       });
 
-      // 山並みの色と雪化粧を更新
       const palette = MOUNTAIN_PALETTES[activeSeason];
       const backEl = document.getElementById("mountain-back");
       const frontEl = document.getElementById("mountain-front");
@@ -811,6 +1289,7 @@
         backSnowEl.style.display = palette.snow ? "inline" : "none";
         frontSnowEl.style.display = palette.snow ? "inline" : "none";
       }
+      renderMountainTrees(activeSeason);
     }
 
     function setManualSeason(season) {
@@ -874,6 +1353,173 @@
       starsLayer.appendChild(star);
     }
 
+    // ▼ 2.5 空を飛ぶ鳥＆流れ星＆雷・虹システム ▼
+    const skyCanvas = document.getElementById("sky-interactive-canvas");
+    const skyCtx = skyCanvas.getContext("2d");
+    let birds = [];
+    let shootingStars = [];
+    let rainbowTimeout = null;
+    let thunderTimer = null;
+
+    function resizeSkyCanvas() {
+      skyCanvas.width = window.innerWidth;
+      skyCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeSkyCanvas);
+    resizeSkyCanvas();
+
+    function spawnBirdGroup() {
+      const hours = getEffectiveHours();
+      const isNight = (hours >= 18.8 || hours <= 5.2);
+      if (isNight || currentWeather === "rain") return;
+
+      const fromLeft = Math.random() < 0.5;
+      const baseY = skyCanvas.height * (0.14 + Math.random() * 0.28);
+      const count = 2 + Math.floor(Math.random() * 3);
+
+      for (let i = 0; i < count; i++) {
+        birds.push({
+          x: fromLeft ? -30 - i * 28 : skyCanvas.width + 30 + i * 28,
+          y: baseY + (i % 2 === 0 ? -1 : 1) * i * 11,
+          vx: (fromLeft ? 1 : -1) * (1.35 + Math.random() * 0.5),
+          vy: (Math.random() - 0.5) * 0.15,
+          wingPhase: Math.random() * Math.PI * 2,
+          size: 7 + Math.random() * 2.5,
+          boosted: false
+        });
+      }
+    }
+
+    function spawnShootingStar() {
+      const hours = getEffectiveHours();
+      const isNight = (hours >= 18.8 || hours <= 5.2);
+      if (!isNight || currentWeather !== "clear") return;
+
+      const startX = skyCanvas.width * (0.2 + Math.random() * 0.7);
+      const startY = skyCanvas.height * (0.05 + Math.random() * 0.25);
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: -8.5 - Math.random() * 3.5,
+        vy: 4.5 + Math.random() * 2.0,
+        len: 75 + Math.random() * 35,
+        life: 1.0
+      });
+    }
+
+    function triggerThunder() {
+      if (currentWeather !== "rain") return;
+      const flashEl = document.getElementById("lightning-flash");
+      const boltEl = document.getElementById("lightning-bolt");
+      boltEl.style.left = `${15 + Math.random() * 65}%`;
+
+      flashEl.style.opacity = "1";
+      boltEl.style.opacity = "1";
+      playThunderSE();
+
+      // ポーランドボールも雷にびっくりする
+      setEyeExpression("click2");
+      setTimeout(() => setEyeExpression("normal"), 750);
+
+      setTimeout(() => {
+        flashEl.style.opacity = "0";
+        setTimeout(() => {
+          flashEl.style.opacity = "0.55";
+          setTimeout(() => {
+            flashEl.style.opacity = "0";
+            boltEl.style.opacity = "0";
+          }, 80);
+        }, 70);
+      }, 90);
+    }
+
+    function scheduleThunder() {
+      if (thunderTimer) clearTimeout(thunderTimer);
+      const delay = 6000 + Math.random() * 10000;
+      thunderTimer = setTimeout(() => {
+        if (currentWeather === "rain") {
+          triggerThunder();
+        }
+        scheduleThunder();
+      }, delay);
+    }
+    scheduleThunder();
+
+    function showRainbowTemporarily() {
+      const rainbowEl = document.getElementById("rainbow-arc");
+      if (!rainbowEl) return;
+      rainbowEl.style.opacity = "0.85";
+      if (rainbowTimeout) clearTimeout(rainbowTimeout);
+      rainbowTimeout = setTimeout(() => {
+        rainbowEl.style.opacity = "0";
+      }, 22000);
+    }
+
+    function animateSkyInteractive() {
+      skyCtx.clearRect(0, 0, skyCanvas.width, skyCanvas.height);
+
+      // 鳥の描画
+      const hours = getEffectiveHours();
+      const isNight = (hours >= 18.8 || hours <= 5.2);
+      skyCtx.strokeStyle = isNight ? "rgba(220,230,245,0.6)" : "rgba(35, 45, 60, 0.78)";
+      skyCtx.lineWidth = 2;
+      skyCtx.lineCap = "round";
+
+      for (let i = birds.length - 1; i >= 0; i--) {
+        const b = birds[i];
+        b.x += b.vx;
+        b.y += b.vy + Math.sin(b.wingPhase * 0.5) * 0.25;
+        b.wingPhase += b.boosted ? 0.35 : 0.18;
+
+        const wingY = Math.sin(b.wingPhase) * (b.size * 0.65);
+        skyCtx.beginPath();
+        skyCtx.moveTo(b.x - b.size, b.y + wingY);
+        skyCtx.quadraticCurveTo(b.x - b.size * 0.4, b.y - b.size * 0.35, b.x, b.y);
+        skyCtx.quadraticCurveTo(b.x + b.size * 0.4, b.y - b.size * 0.35, b.x + b.size, b.y + wingY);
+        skyCtx.stroke();
+
+        if (b.x < -80 || b.x > skyCanvas.width + 80) {
+          birds.splice(i, 1);
+        }
+      }
+
+      // 流れ星の描画
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.016;
+
+        if (s.life <= 0) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+
+        const grad = skyCtx.createLinearGradient(s.x, s.y, s.x - s.vx * 8, s.y - s.vy * 8);
+        grad.addColorStop(0, `rgba(255, 255, 240, ${s.life.toFixed(2)})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+        skyCtx.strokeStyle = grad;
+        skyCtx.lineWidth = 2.6;
+        skyCtx.beginPath();
+        skyCtx.moveTo(s.x, s.y);
+        skyCtx.lineTo(s.x - s.vx * 8, s.y - s.vy * 8);
+        skyCtx.stroke();
+
+        skyCtx.fillStyle = `rgba(255, 255, 220, ${s.life.toFixed(2)})`;
+        skyCtx.beginPath();
+        skyCtx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+        skyCtx.fill();
+      }
+
+      requestAnimationFrame(animateSkyInteractive);
+    }
+
+    setInterval(spawnBirdGroup, 9000);
+    setTimeout(spawnBirdGroup, 2000);
+    setInterval(spawnShootingStar, 7500);
+    animateSkyInteractive();
+
     // ▼ 3. 雨・雪・桜・青葉・落ち葉のキャンバスシステム ▼
     const weatherCanvas = document.getElementById("weather-canvas");
     const ctx = weatherCanvas.getContext("2d");
@@ -927,7 +1573,6 @@
       settledLeaves.push(leafObj);
     }
 
-    // 季節ごとの形（春＝桜の花びら、夏＝青葉、秋＝落ち葉）を描画
     function drawLeafOrPetalShape(ctx, x, y, size, angle, color, alpha, kind) {
       ctx.save();
       ctx.translate(x, y);
@@ -936,7 +1581,6 @@
       ctx.fillStyle = color;
 
       if (kind === "spring") {
-        // 桜の花びら（先端にV字の切れ込みが入った形）
         ctx.beginPath();
         ctx.moveTo(-size * 0.85, 0);
         ctx.quadraticCurveTo(-size * 0.1, -size * 0.65, size * 0.9, -size * 0.35);
@@ -945,7 +1589,6 @@
         ctx.quadraticCurveTo(-size * 0.1, size * 0.65, -size * 0.85, 0);
         ctx.fill();
       } else {
-        // 青葉（夏）・落ち葉（秋）の葉っぱの形＋葉脈
         ctx.beginPath();
         ctx.moveTo(-size, 0);
         ctx.quadraticCurveTo(0, -size * 0.75, size, 0);
@@ -963,7 +1606,6 @@
       ctx.restore();
     }
 
-    // 帽子＋ポーランドボール本体の当たり判定
     function checkHatOrBallCollision(x, prevY, y, ballCenterX, ballCenterY, ballRadius) {
       const dx = x - ballCenterX;
       const r = ballRadius;
@@ -1343,7 +1985,7 @@
       }
     }
 
-    // ▼ 4. 時間＆天気システム（背景の山並みの昼夜明るさ連動つき） ▼
+    // ▼ 4. 時間＆天気システム ▼
     let customHour = null;
     let currentWeather = "clear";
     let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
@@ -1367,6 +2009,12 @@
       { hour: 18.8, top: [12, 18, 42],   bottom: [48, 68, 115] },
       { hour: 24,   top: [8, 12, 26],    bottom: [32, 46, 82] }
     ];
+
+    function getEffectiveHours() {
+      if (customHour !== null) return customHour;
+      const now = new Date();
+      return now.getHours() + now.getMinutes() / 60;
+    }
 
     function formatTimeText(hoursFloat) {
       const h = Math.floor(hoursFloat) % 24;
@@ -1394,7 +2042,16 @@
     }
 
     function applyWeatherVisuals(weather) {
+      const prevWeather = currentWeather;
       currentWeather = weather;
+
+      // 雨から晴れに変わった直後は虹を出す
+      if (prevWeather === "rain" && weather === "clear") {
+        showRainbowTemporarily();
+      } else if (weather === "rain") {
+        document.getElementById("rainbow-arc").style.opacity = "0";
+      }
+
       skyObjects.className = `sky-objects weather-${weather}`;
       document.querySelectorAll(".weather-chip").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.weather === weather);
@@ -1402,18 +2059,16 @@
       if (weatherEffectsEnabled) {
         initWeatherParticles(weather);
       }
+      updateAmbientMix();
       updateSkyColor();
     }
 
     function updateSkyColor() {
-      let hours;
+      let hours = getEffectiveHours();
       if (customHour === null) {
-        const now = new Date();
-        hours = now.getHours() + now.getMinutes() / 60;
         timeSlider.value = hours.toFixed(1);
         timeDisplay.textContent = `現在: リアルタイム (${formatTimeText(hours)})`;
       } else {
-        hours = customHour;
         timeDisplay.textContent = `手動設定: ${formatTimeText(hours)}`;
       }
 
@@ -1527,7 +2182,7 @@
     }
 
     function setManualWeather(type) {
-      const names = { clear: "☀️ 晴れ", cloudy: "☁️ くもり", rain: "☔ 雨", snow: "⛄ 雪" };
+      const names = { clear: "☀️ 晴れ", cloudy: "☁️ くもり", rain: "☔ 雨（雷あり）", snow: "⛄ 雪" };
       weatherDisplay.textContent = `手動設定: ${names[type]}`;
       applyWeatherVisuals(type);
     }
@@ -1574,7 +2229,20 @@
       document.getElementById("eyes-click-2").style.display = (mode === "click2") ? "inline" : "none";
     }
 
+    function showSpecialSpeech(text, eyeMode = "click1") {
+      setEyeExpression(eyeMode);
+      const bubble = document.getElementById("ball-speech");
+      bubble.textContent = text;
+      bubble.classList.add("show");
+      clearTimeout(speechTimer);
+      speechTimer = setTimeout(() => {
+        bubble.classList.remove("show");
+        setEyeExpression("normal");
+      }, 1500);
+    }
+
     function bounceBall(element) {
+      playBounceSE();
       element.classList.remove("jump-anim");
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -1586,7 +2254,6 @@
       const ballCenterX = ballRect.left + ballRect.width / 2;
       const ballCenterY = ballRect.top + ballRect.height * 0.54;
 
-      // 頭や帽子に乗っている雪を吹き飛ばす
       for (let i = settledSnow.length - 1; i >= 0; i--) {
         if (settledSnow[i].target === "ball") {
           const s = settledSnow[i];
@@ -1605,7 +2272,6 @@
         }
       }
 
-      // 頭や帽子に乗っている桜・青葉・落ち葉も吹き飛ばす
       for (let i = settledLeaves.length - 1; i >= 0; i--) {
         if (settledLeaves[i].target === "ball") {
           const sl = settledLeaves[i];
@@ -1630,18 +2296,8 @@
       }
 
       const randomEye = Math.random() < 0.5 ? "click1" : "click2";
-      setEyeExpression(randomEye);
-
-      const bubble = document.getElementById("ball-speech");
       const randomSpeech = speeches[Math.floor(Math.random() * speeches.length)];
-      bubble.textContent = randomSpeech;
-      bubble.classList.add("show");
-
-      clearTimeout(speechTimer);
-      speechTimer = setTimeout(() => {
-        bubble.classList.remove("show");
-        setEyeExpression("normal");
-      }, 1000);
+      showSpecialSpeech(randomSpeech, randomEye);
     }
 
     const ballBox = document.getElementById("polandball-box");
@@ -1672,10 +2328,58 @@
       if (e.touches.length > 0) lookAtCursor(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    // ▼ 6. クリックした場所に四季ごとのアイテム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪）を出す ▼
+    // ▼ 6. 画面クリック時の各種インタラクション（流れ星・鳥・木・四季パーティクル） ▼
     window.addEventListener("click", (e) => {
-      if (!weatherEffectsEnabled) return;
       if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot")) return;
+
+      // A) 流れ星をクリックしたか判定
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
+        if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 38) {
+          playStarChimeSE();
+          showSpecialSpeech("宇宙に行けるおぶ！？✨", "click1");
+          shootingStars.splice(i, 1);
+          return;
+        }
+      }
+
+      // B) 空を飛ぶ鳥をクリックしたか判定
+      for (let b of birds) {
+        if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < 28) {
+          playBirdChirp(true);
+          b.vx *= 1.85;
+          b.vy = -1.2;
+          b.boosted = true;
+          return;
+        }
+      }
+
+      // C) 山の稜線の木をクリックしたか判定（葉擦れ音＋揺れ＋葉っぱ舞う）
+      const mountainsLayerEl = document.getElementById("mountains-layer");
+      if (mountainsLayerEl) {
+        const mRect = mountainsLayerEl.getBoundingClientRect();
+        if (e.clientY >= mRect.top && e.clientY <= mRect.bottom) {
+          const svgX = ((e.clientX - mRect.left) / mRect.width) * 1440;
+          const svgY = ((e.clientY - mRect.top) / mRect.height) * 320;
+          for (let idx = 0; idx < TREE_POSITIONS.length; idx++) {
+            const tp = TREE_POSITIONS[idx];
+            if (Math.hypot(svgX - tp.x, svgY - (tp.y - 16)) < 28) {
+              playTreeRustleSE();
+              const treeEl = document.querySelector(`.tree-group[data-tree-idx="${idx}"]`);
+              if (treeEl) {
+                treeEl.classList.remove("tree-rustle");
+                void treeEl.offsetWidth;
+                treeEl.classList.add("tree-rustle");
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      // D) 四季ごとのアイテム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪）を出す
+      if (!weatherEffectsEnabled) return;
+      playLeafClickSE();
 
       if (currentWeather === "snow" || currentSeason === "winter") {
         for (let i = 0; i < 5; i++) {
@@ -1710,3 +2414,8 @@
 
 </body>
 </html>
+"""
+
+with open("marlo_official_site.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+print("Saved marlo_official_site.html successfully.")
