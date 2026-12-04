@@ -68,7 +68,7 @@
       100% { opacity: 1; transform: scale(1.15); }
     }
 
-    /* 太陽と月（2.5倍サイズ） */
+    /* 太陽と月（月を少し小さく・淡い色にして太陽と区別しやすく） */
     .celestial-body {
       position: absolute;
       border-radius: 50%;
@@ -82,28 +82,28 @@
       box-shadow: 0 0 75px rgba(255, 220, 50, 0.85), 0 0 150px rgba(255, 180, 0, 0.45);
     }
     .moon {
-      width: 155px;
-      height: 155px;
-      background: radial-gradient(circle at 30% 30%, #fffdf0, #f4e89b 70%, #d8c86c);
-      box-shadow: 0 0 55px rgba(255, 250, 200, 0.7);
+      width: 100px;
+      height: 100px;
+      background: radial-gradient(circle at 30% 30%, #f8fafc, #e2e8f0 68%, #cbd5e1);
+      box-shadow: 0 0 36px rgba(226, 232, 240, 0.55);
     }
     .moon::before, .moon::after {
       content: "";
       position: absolute;
-      background: rgba(180, 165, 95, 0.35);
+      background: rgba(148, 163, 184, 0.32);
       border-radius: 50%;
     }
     .moon::before {
-      width: 35px;
-      height: 35px;
-      top: 35px;
-      left: 40px;
-    }
-    .moon::after {
       width: 22px;
       height: 22px;
-      top: 85px;
-      left: 70px;
+      top: 22px;
+      left: 26px;
+    }
+    .moon::after {
+      width: 14px;
+      height: 14px;
+      top: 54px;
+      left: 46px;
     }
 
     /* 雲 */
@@ -397,6 +397,7 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       filter: drop-shadow(4px 5px 0px rgba(0,0,0,0.25));
+      overflow: visible;
     }
     @keyframes jump {
       0%, 100% { transform: translateY(0) scale(1, 1); }
@@ -518,7 +519,7 @@
   <div class="floating-mascot">
     <div id="ball-speech" class="speech-bubble"></div>
     <div id="polandball-box" class="custom-character" onclick="bounceBall(this)">
-      <svg style="width: 100%; height: auto; display: block; overflow: visible;" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0,0,67.31558,61.30494">
+      <svg style="width: 289px; height: auto; margin-left: -61px; margin-top: -110px; display: block; overflow: visible;" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-25,-45,118,112">
         <defs>
           <!-- ピッケルハウベ用グラデーション -->
           <linearGradient x1="237.73949" y1="123.77786" x2="245.17497" y2="123.77786" gradientUnits="userSpaceOnUse" id="ph-color-1"><stop offset="0" stop-color="#b4ac78"/><stop offset="1" stop-color="#c9b032"/></linearGradient>
@@ -683,12 +684,19 @@
   </div>
   <script>
     // ▼ 0. 帽子の着せ替えシステム ▼
+    let currentHat = "none";
+
     function setHat(hatType) {
+      currentHat = hatType;
       document.getElementById("hat-pickelhaube").style.display = (hatType === "pickelhaube") ? "inline" : "none";
       document.getElementById("hat-tophat").style.display = (hatType === "tophat") ? "inline" : "none";
       document.getElementById("hat-santa").style.display = (hatType === "santa") ? "inline" : "none";
       document.getElementById("hat-ushanka-back").style.display = (hatType === "ushanka") ? "inline" : "none";
       document.getElementById("hat-ushanka-front").style.display = (hatType === "ushanka") ? "inline" : "none";
+
+      // 帽子を変えたときに、前の帽子の位置に残っていた雪・落ち葉をリセット
+      settledSnow = settledSnow.filter(s => s.target !== "ball");
+      settledLeaves = settledLeaves.filter(l => l.target !== "ball");
 
       document.querySelectorAll(".hat-chip").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.hat === hatType);
@@ -820,6 +828,59 @@
       ctx.restore();
     }
 
+    // 帽子＋ポーランドボール本体の当たり判定（帽子を被っているときは帽子の上にも積もる）
+    function checkHatOrBallCollision(x, prevY, y, ballCenterX, ballCenterY, ballRadius) {
+      const dx = x - ballCenterX;
+      const r = ballRadius;
+
+      if (currentHat === "tophat") {
+        // シルクハットの平らな頭頂部（わずかに右下がり）
+        if (Math.abs(dx) <= r * 0.56) {
+          const topY = ballCenterY - r * 1.66 + dx * 0.1;
+          if (prevY <= topY + 6 && y >= topY) return { hit: true, landY: topY };
+        }
+        // シルクハットのツバ（左右に突き出た部分）
+        if (Math.abs(dx) > r * 0.56 && Math.abs(dx) <= r * 1.05) {
+          const brimY = ballCenterY - r * 0.88 + dx * 0.1;
+          if (prevY <= brimY + 6 && y >= brimY) return { hit: true, landY: brimY };
+        }
+      } else if (currentHat === "pickelhaube") {
+        // ピッケルハウベの丸いドームとツバ
+        if (Math.abs(dx) <= r * 0.92) {
+          const norm = dx / (r * 0.92);
+          const domeY = ballCenterY - r * 0.65 - Math.sqrt(Math.max(0, 1 - norm * norm)) * (r * 0.75);
+          if (prevY <= domeY + 6 && y >= domeY) return { hit: true, landY: domeY };
+        }
+      } else if (currentHat === "santa") {
+        // サンタ帽の斜めラインと右側のポンポン
+        if (dx >= -r * 0.85 && dx <= r * 1.15) {
+          let santaY;
+          if (dx <= r * 0.35) {
+            const norm = (dx - r * 0.15) / (r * 1.05);
+            santaY = ballCenterY - r * 0.72 - Math.sqrt(Math.max(0, 1 - norm * norm)) * (r * 0.78);
+          } else {
+            santaY = ballCenterY - r * 1.48 + (dx - r * 0.35) * 0.85;
+          }
+          if (prevY <= santaY + 6 && y >= santaY) return { hit: true, landY: santaY };
+        }
+      } else if (currentHat === "ushanka") {
+        // ウシャンカのモコモコ頭頂部
+        if (Math.abs(dx) <= r * 0.96) {
+          const norm = dx / (r * 0.96);
+          const ushankaY = ballCenterY - r * 0.78 - Math.sqrt(Math.max(0, 1 - norm * norm)) * (r * 0.62);
+          if (prevY <= ushankaY + 6 && y >= ushankaY) return { hit: true, landY: ushankaY };
+        }
+      }
+
+      // ポーランドボール本体の丸い頭
+      const distToBall = Math.hypot(dx, y - ballCenterY);
+      if (distToBall <= r && y <= ballCenterY - 4) {
+        return { hit: true, landY: y };
+      }
+
+      return { hit: false };
+    }
+
     function initWeatherParticles(weather) {
       raindrops = [];
       splashes = [];
@@ -868,7 +929,7 @@
       const ballRect = document.getElementById("polandball-box").getBoundingClientRect();
       const ballCenterX = ballRect.left + ballRect.width / 2;
       const ballCenterY = ballRect.top + ballRect.height * 0.54;
-      const ballRadius = ballRect.width * 0.44;
+      const ballRadius = ballRect.width * 0.48;
       const now = performance.now();
 
       // 1. 雨の描画
@@ -884,9 +945,9 @@
 
           let hit = false;
 
-          const distToBall = Math.hypot(d.x - ballCenterX, d.y - ballCenterY);
-          if (distToBall <= ballRadius && d.y <= ballCenterY + 5) {
-            createSplash(d.x, d.y);
+          const ballHit = checkHatOrBallCollision(d.x, prevY, d.y, ballCenterX, ballCenterY, ballRadius);
+          if (ballHit.hit) {
+            createSplash(d.x, ballHit.landY);
             hit = true;
           }
 
@@ -942,12 +1003,12 @@
 
           let landed = false;
 
-          const distToBall = Math.hypot(f.x - ballCenterX, f.y - ballCenterY);
-          if (distToBall <= ballRadius && f.y <= ballCenterY - 4) {
+          const ballHit = checkHatOrBallCollision(f.x, prevY, f.y, ballCenterX, ballCenterY, ballRadius);
+          if (ballHit.hit) {
             addSettledSnow({
               target: "ball",
               offsetX: f.x - ballCenterX,
-              offsetY: f.y - ballCenterY,
+              offsetY: ballHit.landY - ballCenterY,
               r: f.r + 1.2,
               born: now
             });
@@ -1061,12 +1122,12 @@
           lf.angle += lf.vAngle;
 
           let landed = false;
-          const distToBall = Math.hypot(lf.x - ballCenterX, lf.y - ballCenterY);
-          if (distToBall <= ballRadius && lf.y <= ballCenterY - 4) {
+          const ballHit = checkHatOrBallCollision(lf.x, prevY, lf.y, ballCenterX, ballCenterY, ballRadius);
+          if (ballHit.hit) {
             addSettledLeaf({
               target: "ball",
               offsetX: lf.x - ballCenterX,
-              offsetY: lf.y - ballCenterY,
+              offsetY: ballHit.landY - ballCenterY,
               size: lf.size,
               angle: (Math.random() - 0.5) * 0.5,
               color: lf.color,
@@ -1151,7 +1212,7 @@
       }
     }
 
-    // ▼ 4. 時間＆天気システム ▼
+    // ▼ 4. 時間＆天気システム（朝焼け・夕焼けを短い時間にして昼間の青空を長くキープ） ▼
     let customHour = null;
     let currentWeather = "clear";
     let savedCoords = { lat: 35.68, lon: 139.76, label: "東京" };
@@ -1165,11 +1226,14 @@
     const cloudsLayer = document.getElementById("clouds-layer");
 
     const skyKeys = [
-      { hour: 0,  top: [8, 12, 26],    bottom: [32, 46, 82] },
-      { hour: 6,  top: [255, 118, 56], bottom: [255, 214, 153] },
-      { hour: 12, top: [56, 163, 255], bottom: [195, 236, 255] },
-      { hour: 18, top: [255, 108, 45], bottom: [255, 206, 140] },
-      { hour: 24, top: [8, 12, 26],    bottom: [32, 46, 82] }
+      { hour: 0,    top: [8, 12, 26],    bottom: [32, 46, 82] },
+      { hour: 4.8,  top: [12, 18, 42],   bottom: [48, 68, 115] },
+      { hour: 5.8,  top: [255, 118, 56], bottom: [255, 214, 153] },
+      { hour: 7.0,  top: [56, 163, 255], bottom: [195, 236, 255] },
+      { hour: 16.3, top: [56, 163, 255], bottom: [195, 236, 255] },
+      { hour: 17.6, top: [255, 108, 45], bottom: [255, 206, 140] },
+      { hour: 18.8, top: [12, 18, 42],   bottom: [48, 68, 115] },
+      { hour: 24,   top: [8, 12, 26],    bottom: [32, 46, 82] }
     ];
 
     function formatTimeText(hoursFloat) {
@@ -1380,7 +1444,7 @@
       const ballCenterX = ballRect.left + ballRect.width / 2;
       const ballCenterY = ballRect.top + ballRect.height * 0.54;
 
-      // 頭に乗っている雪を吹き飛ばす
+      // 頭や帽子に乗っている雪を吹き飛ばす
       for (let i = settledSnow.length - 1; i >= 0; i--) {
         if (settledSnow[i].target === "ball") {
           const s = settledSnow[i];
@@ -1399,7 +1463,7 @@
         }
       }
 
-      // 頭に乗っている落ち葉も吹き飛ばす
+      // 頭や帽子に乗っている落ち葉も吹き飛ばす
       for (let i = settledLeaves.length - 1; i >= 0; i--) {
         if (settledLeaves[i].target === "ball") {
           const sl = settledLeaves[i];
