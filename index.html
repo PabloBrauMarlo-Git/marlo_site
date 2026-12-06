@@ -347,6 +347,95 @@
       text-align: right;
     }
 
+
+
+    /* 右上の実績ボタン＆パネル */
+    .achievements-wrapper {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1100;
+    }
+    .achievements-btn {
+      background: #fff;
+      color: #222;
+      font-weight: bold;
+      font-size: 0.95rem;
+      padding: 9px 14px;
+      border: 3px solid #222;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 #222;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .achievements-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #222;
+    }
+    .achievements-panel {
+      display: none;
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(290px, calc(100vw - 32px));
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #222;
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 #222;
+      text-align: left;
+      max-height: 75vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .achievements-panel.open { display: block; }
+    .achievements-panel h3 { margin-bottom: 8px; font-size: 1.05rem; }
+    .achievements-panel p { font-size: 0.9rem; }
+    .achievement-count { color: #555; font-size: 0.82rem; margin-bottom: 10px; }
+    .achievement-list { list-style: none; display: grid; gap: 7px; }
+    .achievement-item { padding: 8px 9px; border: 2px solid #333; border-radius: 9px; background: #f3f4f6; font-size: 0.86rem; }
+    .achievement-item.unlocked { background: #fff7d6; border-color: #c58b16; }
+    .achievement-item.locked { color: #777; }
+    .achievement-item small { display: block; font-size: 0.72rem; margin-top: 2px; }
+    @media (max-width: 480px) {
+      .achievements-wrapper { top: 12px; right: 12px; }
+      .achievements-btn { font-size: 0.82rem; padding: 7px 10px; }
+      .top-audio-bar { top: 12px; left: 12px; gap: 5px; padding: 5px 7px; }
+      .top-volume-slider { width: 58px; }
+    }
+
+    /* 実績獲得通知 */
+    .achievement-toast {
+      position: fixed;
+      top: 82px;
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 2000;
+      max-width: calc(100vw - 32px);
+      padding: 12px 20px;
+      border: 3px solid #222;
+      border-radius: 12px;
+      background: #fff7d6;
+      color: #222;
+      box-shadow: 4px 4px 0 #222;
+      font-weight: 800;
+      font-size: 1rem;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease, visibility .22s;
+    }
+    .achievement-toast.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+    @media (max-width: 480px) {
+      .achievement-toast { top: 68px; font-size: .9rem; padding: 10px 14px; }
+    }
+
     /* メインコンテンツ */
     main {
       max-width: 800px;
@@ -447,6 +536,77 @@
       transform: translate(2px, 2px);
       box-shadow: 1px 1px 0px #222;
     }
+    .command-btn {
+      display: none;
+      background: #292b35;
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.95rem;
+      padding: 10px 16px;
+      margin-bottom: 10px;
+      border: 3px solid #111;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 #111;
+      cursor: pointer;
+    }
+    .command-btn.visible { display: block; }
+    .command-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111; }
+    .command-panel {
+      display: none;
+      width: 280px;
+      max-height: 75vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      background: rgba(255,255,255,.97);
+      border: 3px solid #222;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 10px;
+      box-shadow: 4px 4px 0 #222;
+    }
+    .command-panel.open { display: block; }
+    .command-panel h3 { font-size: .98rem; margin-bottom: 8px; }
+    .command-panel .panel-btn { background: #292b35; }
+    .developer-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0,0,0,.55);
+    }
+    .developer-modal.open { display: flex; }
+    .developer-modal-card {
+      width: min(340px, 100%);
+      padding: 22px;
+      border: 3px solid #222;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 5px 5px 0 #222;
+    }
+    .developer-modal-card h3 { margin-bottom: 8px; }
+    .developer-modal-card p { margin-bottom: 12px; font-size: .9rem; }
+    .developer-password-input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #333;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .developer-modal-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .developer-modal-actions button {
+      flex: 1;
+      padding: 9px;
+      border: 2px solid #222;
+      border-radius: 8px;
+      background: #eee;
+      font-weight: bold;
+    }
+    #developer-password-message { min-height: 1.3em; margin-top: 8px; color: #b91c1c; }
+    #developer-name-trigger { cursor: pointer; }
     .settings-panel {
       display: none;
       background: rgba(255, 255, 255, 0.95);
@@ -628,6 +788,35 @@
   <!-- 雨粒・水しぶき・雪・桜・青葉・落ち葉アニメーション用キャンバス -->
   <canvas id="weather-canvas"></canvas>
 
+
+
+  <div id="achievement-toast" class="achievement-toast" role="status" aria-live="polite"></div>
+  <div id="developer-password-modal" class="developer-modal" role="dialog" aria-modal="true" aria-labelledby="developer-password-title">
+    <div class="developer-modal-card">
+      <h3 id="developer-password-title">🔐 開発者モード</h3>
+      <p>パスワードを入力してください。</p>
+      <form id="developer-password-form">
+        <input id="developer-password-input" class="developer-password-input" type="password" autocomplete="off" placeholder="パスワード">
+        <div class="developer-modal-actions">
+          <button type="submit">解除</button>
+          <button type="button" id="developer-password-cancel">キャンセル</button>
+        </div>
+      </form>
+      <p id="developer-password-message" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- 右上の実績ボタン -->
+  <div class="achievements-wrapper">
+    <button class="achievements-btn" onclick="toggleAchievements()" aria-expanded="false" aria-controls="achievements-panel">🏆 実績</button>
+    <div id="achievements-panel" class="achievements-panel" role="dialog" aria-label="実績">
+      <h3>🏆 実績</h3>
+      <p id="achievement-count" class="achievement-count">0 / 7 獲得</p>
+      <ul id="achievement-list" class="achievement-list"></ul>
+      <p style="margin-top: 9px; color: #666; font-size: 0.72rem;">獲得状況はこの端末のブラウザに保存されます。</p>
+    </div>
+  </div>
+
   <header>
     <svg class="header-flag-bg" viewBox="0 0 3000 300" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
       <rect x="120" y="0" width="2880" height="300" fill="#b21f2d"/>
@@ -639,7 +828,7 @@
       <path d="M 38,0 L 82,0 Q 67,30 67,53 Q 90,53 120,38 L 120,82 Q 90,67 67,67 Q 67,90 82,120 L 38,120 Q 53,90 53,67 Q 30,67 0,82 L 0,38 Q 30,53 53,53 Q 53,30 38,0 Z" fill="#ffcc00"/>
     </svg>
 
-    <h1>まーろ (Pablo Brau Marlo)</h1>
+    <h1>まーろ (<span id="developer-name-trigger">Pablo Brau Marlo</span>)</h1>
   </header>
 
   <main>
@@ -717,13 +906,20 @@
       <h3>✨ エフェクト表示</h3>
       <button id="effect-toggle-btn" class="panel-btn purple" onclick="toggleWeatherEffects()">雨・雪・季節エフェクト: ON</button>
     </div>
+    <div id="command-panel" class="command-panel" aria-label="Developer commands">
+      <h3>⌘ Command</h3>
+      <button class="panel-btn" onclick="triggerThunder(true)">⚡ 雷を落とす</button>
+      <button id="command-wind-btn" class="panel-btn" onclick="toggleDeveloperWind()">🌬️ 風を出す</button>
+      <button class="panel-btn" onclick="spawnBirdGroup(true)">🐦 鳥を出す</button>
+    </div>
+    <button id="command-btn" class="command-btn" onclick="toggleCommandPanel()">⌘ Command</button>
     <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
   </div>
 
   <!-- 右下に常駐するポーランドボール -->
   <div class="floating-mascot">
     <div id="ball-speech" class="speech-bubble"></div>
-    <div id="polandball-box" class="custom-character" onclick="bounceBall(this)">
+    <div id="polandball-box" class="custom-character">
       <svg style="width: 289px; height: auto; margin-left: -61px; margin-top: -110px; display: block; overflow: visible;" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-25,-45,118,112">
         <defs>
           <!-- ピッケルハウベ用グラデーション -->
@@ -884,6 +1080,7 @@
             </g>
 
           </g>
+          <path id="polandball-hitarea" d="M272.6578,183.20567c0,18.14705 -16.22422,26.4468 -34.26063,26.4468c-18.0364,0 -31.05495,-8.29975 -31.05495,-26.4468c0,-18.14705 14.62139,-32.85814 32.65779,-32.85814c18.0364,0 32.65778,14.71109 32.65778,32.85814z" fill="transparent" stroke="none" pointer-events="all" onclick="bounceBall(document.getElementById('polandball-box'))" />
         </g>
       </svg>
     </div>
@@ -898,6 +1095,7 @@
     let ambientNodes = null;
     let birdChirpTimer = null;
     let windGustTimer = null;
+    let windGustEndTimer = null;
     let isWindGustActive = false;
 
     function initAudio() {
@@ -1029,40 +1227,57 @@
       }
     }
 
-    // ランダムな間隔で約10秒間風が吹き、全部の木が一斉に揺れて葉擦れ音が鳴る
-    function triggerWindGust() {
+    // 風の開始・停止（通常は約10秒、Commandでは手動停止まで継続）
+    function stopWindGust() {
+      if (windGustEndTimer) clearTimeout(windGustEndTimer);
+      windGustEndTimer = null;
+      isWindGustActive = false;
+      if (windSpawnInterval) {
+        clearInterval(windSpawnInterval);
+        windSpawnInterval = null;
+      }
+      if (windSpawnStopTimer) clearTimeout(windSpawnStopTimer);
+      windSpawnStopTimer = null;
+      document.querySelectorAll(".tree-sway").forEach(el => {
+        el.classList.remove("tree-wind-gust");
+        el.style.animationDelay = "";
+      });
+      if (audioCtx && ambientNodes) {
+        const now = audioCtx.currentTime;
+        const normalLevel = currentWeather === "rain" ? 0.06 : 0.025;
+        ambientNodes.rustleGain.gain.setTargetAtTime(normalLevel, now, 1.2);
+        ambientNodes.rustleFilter.frequency.setTargetAtTime(980, now, 1.2);
+      }
+      const windButton = document.getElementById("command-wind-btn");
+      if (windButton) windButton.textContent = "🌬️ 風を出す";
+    }
+
+    function triggerWindGust(durationMs = 10000) {
       if (isWindGustActive) return;
       isWindGustActive = true;
-
-      // 全部の木に風揺れアニメーションを付与
       document.querySelectorAll(".tree-sway").forEach((el, idx) => {
         el.style.animationDelay = `${(idx % 5) * 0.14}s`;
         el.classList.add("tree-wind-gust");
       });
-
-      // 葉擦れ音を大きくし、風のフィルターもゆらがせる
       if (audioCtx && ambientNodes) {
         const now = audioCtx.currentTime;
         ambientNodes.rustleGain.gain.setTargetAtTime(0.30, now, 0.8);
         ambientNodes.rustleFilter.frequency.setTargetAtTime(1350, now, 1.0);
       }
+      spawnWindStreaks(durationMs);
+      if (Number.isFinite(durationMs)) {
+        windGustEndTimer = setTimeout(stopWindGust, durationMs);
+      }
+    }
 
-      // 視覚的な風のラインを約10秒間発生させる
-      spawnWindStreaks(10000);
-
-      setTimeout(() => {
-        isWindGustActive = false;
-        document.querySelectorAll(".tree-sway").forEach(el => {
-          el.classList.remove("tree-wind-gust");
-          el.style.animationDelay = "";
-        });
-        if (audioCtx && ambientNodes) {
-          const now = audioCtx.currentTime;
-          const normalLevel = currentWeather === "rain" ? 0.06 : 0.025;
-          ambientNodes.rustleGain.gain.setTargetAtTime(normalLevel, now, 1.2);
-          ambientNodes.rustleFilter.frequency.setTargetAtTime(980, now, 1.2);
-        }
-      }, 10000);
+    function toggleDeveloperWind() {
+      if (isWindGustActive) {
+        stopWindGust();
+      } else {
+        triggerWindGust(Infinity);
+        const windButton = document.getElementById("command-wind-btn");
+        if (windButton) windButton.textContent = "🌬️ 風を止める";
+      }
     }
 
     function scheduleWindGust() {
@@ -1307,6 +1522,80 @@
       });
     }
 
+    // ▼ 実績システム（この端末のブラウザに保存） ▼
+    const ACHIEVEMENTS = [
+      { id: "poland", name: "🇵🇱ﾎﾟﾙｽｶｦｲﾁﾞﾒﾇﾝﾃﾞ", hint: "ポーランドボールをクリック" },
+      { id: "tree", name: "🌲木のやすらぎ", hint: "山の木をクリック" },
+      { id: "bird", name: "🐦‍⬛バードストライク", hint: "空を飛ぶ鳥をクリック" },
+      { id: "spring", name: "🌸春", hint: "春にサイトへアクセス" },
+      { id: "summer", name: "☀️夏", hint: "夏にサイトへアクセス" },
+      { id: "autumn", name: "🍁秋", hint: "秋にサイトへアクセス" },
+      { id: "winter", name: "☃️冬", hint: "冬にサイトへアクセス" }
+    ];
+    const ACHIEVEMENT_STORAGE_KEY = "marlo_site_achievements_v1";
+    let unlockedAchievements = {};
+    try {
+      unlockedAchievements = JSON.parse(localStorage.getItem(ACHIEVEMENT_STORAGE_KEY) || "{}") || {};
+    } catch (error) {
+      unlockedAchievements = {};
+    }
+
+    function renderAchievements() {
+      const list = document.getElementById("achievement-list");
+      const count = document.getElementById("achievement-count");
+      if (!list || !count) return;
+      const unlockedCount = ACHIEVEMENTS.filter(item => unlockedAchievements[item.id]).length;
+      count.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} 獲得`;
+      list.innerHTML = ACHIEVEMENTS.map(item => {
+        const unlocked = !!unlockedAchievements[item.id];
+        return `<li class="achievement-item ${unlocked ? "unlocked" : "locked"}">${unlocked ? item.name : "🔒 ???"}<small>${unlocked ? "獲得済み" : item.hint}</small></li>`;
+      }).join("");
+    }
+
+    let achievementToastTimer = null;
+    let achievementToastQueue = [];
+    let achievementToastShowing = false;
+
+    function showAchievementToast(name) {
+      achievementToastQueue.push(name);
+      if (achievementToastShowing) return;
+      const toast = document.getElementById("achievement-toast");
+      if (!toast) return;
+
+      const showNext = () => {
+        const nextName = achievementToastQueue.shift();
+        if (!nextName) {
+          achievementToastShowing = false;
+          toast.classList.remove("show");
+          return;
+        }
+        achievementToastShowing = true;
+        toast.textContent = `🏆 実績を獲得！${nextName}`;
+        toast.classList.add("show");
+        achievementToastTimer = setTimeout(() => {
+          toast.classList.remove("show");
+          achievementToastTimer = setTimeout(showNext, 280);
+        }, 2600);
+      };
+      showNext();
+    }
+
+    function unlockAchievement(id) {
+      if (unlockedAchievements[id]) return;
+      const achievement = ACHIEVEMENTS.find(item => item.id === id);
+      if (!achievement) return;
+      unlockedAchievements[id] = true;
+      try {
+        localStorage.setItem(ACHIEVEMENT_STORAGE_KEY, JSON.stringify(unlockedAchievements));
+      } catch (error) {
+        console.warn("実績を端末に保存できませんでした", error);
+      }
+      renderAchievements();
+      showAchievementToast(achievement.name);
+    }
+
+    renderAchievements();
+
     // ▼ 0.8 四季システム（春＝桜、夏＝青葉、秋＝落ち葉、冬＝雪 ＋ 山並み＆木々連動） ▼
     let customSeason = null;
     let currentSeason = "spring";
@@ -1525,6 +1814,7 @@
     let shootingStars = [];
     let windStreaks = [];
     let windSpawnInterval = null;
+    let windSpawnStopTimer = null;
     let rainbowTimeout = null;
     let thunderTimer = null;
 
@@ -1538,6 +1828,8 @@
     // 視覚的にわかりやすい風のエフェクト（流れる風の線＋舞い上がる葉びら・雪片）
     function spawnWindStreaks(durationMs = 10000) {
       if (windSpawnInterval) clearInterval(windSpawnInterval);
+      if (windSpawnStopTimer) clearTimeout(windSpawnStopTimer);
+      windSpawnStopTimer = null;
 
       const createGustBatch = () => {
         // 半透明の流れる風の軌跡ライン
@@ -1588,18 +1880,21 @@
 
       createGustBatch();
       windSpawnInterval = setInterval(createGustBatch, 360);
-      setTimeout(() => {
-        if (windSpawnInterval) {
-          clearInterval(windSpawnInterval);
-          windSpawnInterval = null;
-        }
-      }, durationMs);
+      if (Number.isFinite(durationMs)) {
+        windSpawnStopTimer = setTimeout(() => {
+          if (windSpawnInterval) {
+            clearInterval(windSpawnInterval);
+            windSpawnInterval = null;
+          }
+          windSpawnStopTimer = null;
+        }, durationMs);
+      }
     }
 
-    function spawnBirdGroup() {
+    function spawnBirdGroup(force = false) {
       const hours = getEffectiveHours();
       const isNight = (hours >= 18.8 || hours <= 5.2);
-      if (isNight || currentWeather === "rain") return;
+      if (!force && (isNight || currentWeather === "rain")) return;
 
       const fromLeft = Math.random() < 0.5;
       const baseY = skyCanvas.height * (0.14 + Math.random() * 0.28);
@@ -1635,8 +1930,8 @@
       });
     }
 
-    function triggerThunder() {
-      if (currentWeather !== "rain") return;
+    function triggerThunder(force = false) {
+      if (!force && currentWeather !== "rain") return;
       const flashEl = document.getElementById("lightning-flash");
       const boltEl = document.getElementById("lightning-bolt");
       boltEl.style.left = `${15 + Math.random() * 65}%`;
@@ -2421,6 +2716,8 @@
     }
 
     applySeasonVisuals();
+    // アクセス時点の実際の季節だけを実績に記録（手動で季節を切り替えても解除しない）
+    unlockAchievement(getAutoSeason());
     fetchWeatherByCoords(35.68, 139.76, "東京");
     animateWeather();
 
@@ -2434,9 +2731,59 @@
       updateSkyColor();
     }
 
+
+
+    function toggleAchievements() {
+      const panel = document.getElementById("achievements-panel");
+      const button = document.querySelector(".achievements-btn");
+      const isOpen = panel.classList.toggle("open");
+      button.setAttribute("aria-expanded", String(isOpen));
+    }
+
     function toggleSettings() {
       document.getElementById("settings-panel").classList.toggle("open");
     }
+
+    function toggleCommandPanel() {
+      document.getElementById("command-panel").classList.toggle("open");
+    }
+
+    let developerNameClickCount = 0;
+    let developerModeUnlocked = false;
+    const developerNameTrigger = document.getElementById("developer-name-trigger");
+    const developerPasswordModal = document.getElementById("developer-password-modal");
+    if (developerNameTrigger) {
+      developerNameTrigger.addEventListener("click", () => {
+        if (developerModeUnlocked) return;
+        developerNameClickCount++;
+        if (developerNameClickCount >= 5) {
+          developerNameClickCount = 0;
+          developerPasswordModal.classList.add("open");
+          document.getElementById("developer-password-input").focus();
+        }
+      });
+    }
+
+    document.getElementById("developer-password-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("developer-password-input");
+      const message = document.getElementById("developer-password-message");
+      if (input.value === "Hello") {
+        developerModeUnlocked = true;
+        document.getElementById("command-btn").classList.add("visible");
+        developerPasswordModal.classList.remove("open");
+        input.value = "";
+        message.textContent = "";
+      } else {
+        message.textContent = "パスワードが違います。";
+        input.select();
+      }
+    });
+    document.getElementById("developer-password-cancel").addEventListener("click", () => {
+      developerPasswordModal.classList.remove("open");
+      document.getElementById("developer-password-input").value = "";
+      document.getElementById("developer-password-message").textContent = "";
+    });
 
     updateSkyColor();
     setInterval(updateSkyColor, 10000);
@@ -2471,6 +2818,7 @@
     }
 
     function bounceBall(element) {
+      unlockAchievement("poland");
       playBounceSE();
       element.classList.remove("jump-anim");
       requestAnimationFrame(() => {
@@ -2559,7 +2907,7 @@
 
     // ▼ 7. 画面クリック時の各種インタラクション（流れ星・鳥・木・四季パーティクル） ▼
     window.addEventListener("click", (e) => {
-      if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot") || e.target.closest(".top-audio-bar")) return;
+      if (e.target.closest(".settings-wrapper") || e.target.closest(".floating-mascot") || e.target.closest(".top-audio-bar") || e.target.closest(".achievements-wrapper")) return;
 
       // A) 流れ星をクリックしたか判定
       for (let i = shootingStars.length - 1; i >= 0; i--) {
@@ -2575,6 +2923,7 @@
       // B) 空を飛ぶ鳥をクリックしたか判定
       for (let b of birds) {
         if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < 34) {
+          unlockAchievement("bird");
           playBirdChirp(true);
           b.vx *= 1.85;
           b.vy = -1.2;
@@ -2593,6 +2942,7 @@
           for (let idx = 0; idx < TREE_POSITIONS.length; idx++) {
             const tp = TREE_POSITIONS[idx];
             if (Math.hypot(svgX - tp.x, svgY - (tp.y - 16)) < 34) {
+              unlockAchievement("tree");
               playTreeRustleSE();
               const swayEl = document.querySelector(`.tree-group[data-tree-idx="${idx}"] .tree-sway`);
               if (swayEl) {
